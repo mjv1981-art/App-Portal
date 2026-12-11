@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141c18">
+  <meta name="description" content="Defend Dragon Keep across four fantasy battlefields. Shift the keep’s magic between two roads.">
+  <title>Dragon Keep</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/ui/app-icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="stages.js" defer></script>
+  <script src="support-art.js" defer></script>
+  <script src="scenery-motion.js?v=rc9" defer></script>
+  <script src="battlefield.js" defer></script>
+  <link rel="stylesheet" href="campaign.css">
+  <link rel="stylesheet" href="battle.css">
+  <script src="campaign.js" defer></script>
+  <script src="animation.js" defer></script>
+  <script src="audio.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <section class="rotate-screen" id="rotate-screen" aria-labelledby="rotate-heading" hidden>
+    <span data-action="rotate" aria-hidden="true"></span>
+    <h2 id="rotate-heading" tabindex="-1">Turn your phone sideways</h2>
+    <p id="rotate-copy">Dragon Keep plays in landscape.</p>
+  </section>
+  <main class="scene" id="title-screen" aria-labelledby="game-title" hidden>
+    <img class="title-art" src="assets/campaign-overworld.jpg" width="1672" height="941" alt="">
+    <div class="title-content">
+      <p class="eyebrow">A tower defence campaign</p>
+      <h1 id="game-title">Dragon<br>Keep</h1>
+      <p class="title-story">Raise your towers. Shift the keep’s magic between two roads. Hold all four frontiers.</p>
+      <button class="primary entry-action" id="play" data-action="start" type="button">Open campaign</button>
+      <p class="title-progress" id="title-progress" hidden></p>
+    </div>
+  </main>
+
+  <main class="scene" id="campaign-screen" aria-labelledby="campaign-heading">
+    <header class="campaign-status">
+      <h1 id="campaign-heading" tabindex="-1">Campaign map</h1>
+      <p id="campaign-progress">0 of 4 cleared</p>
+    </header>
+    <div class="campaign-landscape">
+      <img id="campaign-art" src="assets/campaign-overworld.jpg" width="1672" height="941" alt="">
+      <div id="landmarks" role="group" aria-label="Landmarks on the campaign map"></div>
+    </div>
+    <p class="campaign-note" id="campaign-note" role="status"></p>
+  </main>
+
+  <main class="scene" id="battle-screen" aria-labelledby="battle-heading" hidden>
+    <header class="resources" aria-label="Battle status">
+      <h1 id="battle-heading" tabindex="-1"><span id="stage-name">Ashglass Pass</span></h1>
+      <div class="resource"><span class="sigil standard" aria-hidden="true">⚑</span><div><span>WAVE</span><strong id="wave">0 <small>/ 5</small></strong></div></div>
+      <div class="resource"><span class="sigil rune" aria-hidden="true">✦</span><div><span>RUNES</span><strong id="support-runes">2</strong></div></div>
+      <div class="wave-progress" aria-hidden="true"><div id="wave-progress"></div></div>
+    </header>
+
+      <div class="gold-hud"><span class="sigil coin" aria-hidden="true">◈</span><div><span>GOLD</span><strong id="gold">150</strong></div></div>
+
+    <section class="map" id="map" data-active-road="north" aria-label="Battlefield">
+      <canvas id="terrain" width="1080" height="660" aria-label="Map of Ashglass Pass. Two roads from the west converge at Dragon Keep in the east."></canvas>
+      <canvas id="battle" width="1080" height="660" aria-hidden="true"></canvas>
+      <button class="map-coordinate location-north" id="label-north" data-road="north" type="button" aria-pressed="true"><i aria-hidden="true"></i> North road</button>
+      <button class="map-coordinate location-south" id="label-south" data-road="south" type="button" aria-pressed="false"><i aria-hidden="true"></i> South road</button>
+      <div class="keep-health" role="group"><span class="sigil heart" aria-hidden="true">♥</span><div><span>KEEP</span><strong id="keep">12</strong></div></div>
+      <div class="plots" id="plots"></div>
+      <div class="result" id="result" hidden>
+        <section class="result-panel" aria-labelledby="result-title">
+          <p class="eyebrow" id="result-label"></p>
+          <h2 id="result-title"></h2>
+          <p id="result-copy"></p>
+          <div class="result-actions">
+            <button class="primary" id="restart" data-action="replay" type="button">Play again</button>
+            <button class="secondary" id="next-stage" data-action="next" type="button" hidden>Next stage</button>
+          </div>
+        </section>
+      </div>
+    </section>
+    <section class="build-control" aria-labelledby="selection" id="build-control" hidden>
+      <h2 class="selection" id="selection">Select a plot on the map.</h2>
+      <div class="tower-options" id="tower-options">
+        <button class="icon-button" id="buy-ballista" data-action="ballista" title="Ballista · 55 gold" type="button" disabled>Ballista, 55 gold</button>
+        <button class="icon-button" id="buy-frost" data-action="frost" title="Frost Tower · 60 gold" type="button" disabled>Frost Tower, 60 gold</button>
+        <button class="icon-button" id="buy-lightning" data-action="lightning" title="Lightning Tower · 70 gold" type="button" disabled>Lightning Tower, 70 gold</button>
+      </div>
+      <div id="tower-upgrade" hidden>
+        <button class="icon-button" id="upgrade" data-action="upgrade" type="button"></button>
+      </div>
+      <button class="icon-button" id="close-build" data-action="close" type="button" title="Close tower choices">Close tower choices</button>
+    </section>
+    <div class="support-buttons" role="group" aria-label="Support abilities" aria-describedby="support-status">
+      <button class="icon-button" id="cast-dragon" data-action="dragon" type="button" disabled>Call Dragon</button>
+      <button class="icon-button" id="cast-firestorm" data-action="firestorm" type="button" disabled>Firestorm</button>
+      <button class="icon-button" id="cast-armageddon" data-action="armageddon" type="button" disabled>Armageddon</button>
+    </div>
+    <button class="icon-button" id="start" data-action="start" type="button">Start wave 1</button>
+    <p class="visually-hidden" id="field-message" role="status"></p>
+  </main>
+
+  <nav class="game-tools" id="game-tools" aria-label="Game controls">
+    <details class="field-guide" hidden>
+      <summary class="icon-button" data-action="guide" title="Field guide">Field guide</summary>
+      <div class="disclosure">
+        <h2>Field guide</h2>
+        <p><strong id="wave-title">Wave 1 of 5</strong><span id="wave-count"></span><br><span id="wave-description"></span></p>
+        <p>Build and upgrade at the marked plots. Tap a road or its label, or use ↑ and ↓ to power that road’s towers.</p>
+        <ul>
+          <li><strong>Skitter</strong> · Fast and fragile</li>
+          <li><strong>Rushling</strong> · Small blue runners in tight packs</li>
+          <li><strong>Brambleguard</strong> · Tough front line</li>
+          <li><strong>Wardbearer</strong> · Gold shield reduces bolt damage</li>
+          <li><strong>Cragback</strong> · Heavy, deals 2 damage</li>
+        </ul>
+        <p>Frost slows enemies, and Lightning jumps through packs. Both hit through Wardbearer shields.</p>
+        <p>The dragon sweeps the powered road, Firestorm lands on its leading enemy, and Armageddon strikes both roads.</p>
+        <p>Earn 1 rune per wave cleared. Powers share an 8-second cooldown during combat.</p>
+        <p id="support-status">Available during a wave.</p>
+      </div>
+    </details>
+    <details class="battle-sound">
+      <summary class="icon-button" data-action="sound" title="Sound">Sound</summary>
+      <fieldset aria-label="Sound settings">
+        <button id="enable-audio" class="campaign-secondary" type="button">Enable audio</button>
+        <label class="mute-label"><input id="audio-mute" type="checkbox" autocomplete="off"> Mute all</label>
+        <label for="battle-music">Music <output id="music-value" for="battle-music"></output></label>
+        <input id="battle-music" type="range" min="0" max="100" step="5" autocomplete="off">
+        <label for="battle-effects">Effects <output id="effects-value" for="battle-effects"></output></label>
+        <input id="battle-effects" type="range" min="0" max="100" step="5" autocomplete="off">
+      </fieldset>
+    </details>
+    <button class="icon-button" id="fullscreen" data-action="fullscreen" type="button" hidden>Enter fullscreen</button>
+    <button class="secondary" id="return-title" type="button">Title screen</button>
+    <button class="icon-button" id="return-map" data-action="map" title="Campaign map" type="button" hidden>Campaign map</button>
+  </nav>
+
+  <dialog id="leave-battle" aria-labelledby="leave-heading" aria-describedby="leave-details">
+    <h2 id="leave-heading">Leave this battle?</h2>
+    <p id="leave-details">This run will end. Your cleared stages will stay on the campaign map.</p>
+    <form method="dialog" class="leave-actions">
+      <button class="campaign-secondary" value="stay" autofocus type="submit">Keep defending</button>
+      <button class="primary" value="leave" type="submit">Leave battle</button>
+    </form>
+  </dialog>
+</body>
+</html>
