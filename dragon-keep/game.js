@@ -489,6 +489,7 @@
       cast.routes = Object.values(trails).filter(trail => trail.road === road);
       positionDragon(cast, 0);
       cast.wing = -1;
+      battleAudio.support('cry', cast.dragonX);
     } else if (type === 'firestorm') {
       cast.strikes = [];
       for (let at = spec.starts; at <= spec.stops; at += spec.interval) {
@@ -497,6 +498,7 @@
         cast.strikes.push({ at, x: cast.x + Math.cos(i * 2.4) * r, y: cast.y + Math.sin(i * 2.4) * r * .7 });
       }
     }
+    if (type === 'armageddon') battleAudio.support('charge', battlefield.width / 2);
     state.support = cast;
     state.runes -= spec.cost;
     state.supportCooldown = supportCooldown;
@@ -538,18 +540,27 @@
         battleAudio.support('wing', cast.dragonX);
       }
     }
+    if (cast.type === 'firestorm') {
+      // Follow the visible descent. Never play a late whistle over contact.
+      const next = cast.strikes.findIndex(strike => strike.at === cast.nextHit);
+      const elapsed = age - (cast.nextHit - .28);
+      if (next >= 0 && elapsed >= 0 && elapsed < .274 && !cast.strikes[next].whistled) {
+        cast.strikes[next].whistled = true;
+        battleAudio.support('dive', cast.strikes[next].x, { hit: next, offset: elapsed });
+      }
+    }
     if (age < cast.nextHit || cast.nextHit > spec.stops) return;
     if (cast.type === 'firestorm') {
       const strike = cast.strikes.find(s => s.at === cast.nextHit);
       cast.shakeAt = age;
-      battleAudio.support('stone', strike.x);
+      battleAudio.support('stone', strike.x, { hit: cast.strikes.indexOf(strike) });
     } else if (cast.type === 'dragon') {
       positionDragon(cast, age);
       cast.impacts = cast.impacts.filter(mark => age - mark.at < .6);
       for (const [x, y] of cast.grounds) cast.impacts.push({ x, y, at: age });
-      battleAudio.support('breath', cast.dragonX);
+      battleAudio.support('fire', cast.dragonX, { offset: cast.nextHit - spec.starts });
     } else {
-      battleAudio.support('stone', cast.x);
+      battleAudio.support('discharge', battlefield.width / 2);
     }
     const progress = cast.type === 'dragon' ? flightProgress(cast.nextHit) : 0;
     cast.nextHit += spec.interval;

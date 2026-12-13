@@ -75,9 +75,7 @@ const battleAudio = (() => {
       musicGain.connect(context.destination);
       effectsGain.connect(context.destination);
       resumeMixer();
-      const impact = renderStone();
-      stone = context.createBuffer(1, impact.length, 44100);
-      stone.getChannelData(0).set(impact);
+      prepareSupport();
     } catch {
       context = undefined;
       musicGain = undefined;
@@ -174,70 +172,217 @@ const battleAudio = (() => {
     return samples;
   }
 
-  let stone;
-  let noise;
-  const voices = new Set();
+  // Use the same seeded, filtered PCM technique as renderStone. Each layer
+  // has its own bandwidth and envelope. Air and vocal resonances below are dry.
+  function renderSupport(name, seconds, seed) {
+    const rate = 44100;
+    const mix = new Float32Array(Math.round(seconds * rate));
+    function rand() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
 
-  function support(cue, x) {
+    function rush(at, length, low, high, gain, rise, fall, turbulence = 0) {
+      const start = Math.round(at * rate);
+      const n = Math.min(Math.round(length * rate), mix.length - start);
+      const a = 1 - Math.exp(-2 * Math.PI * low / rate);
+      const b = 1 - Math.exp(-2 * Math.PI * high / rate);
+      let slow = 0, fast = 0, edge = 0, gust = 0, target = 0, next = 0;
+      for (let i = 0; i < n; i++) {
+        if (i >= next) {
+          target = rand() * 2 - 1;
+          next = i + 180 + rand() * 1250;
+        }
+        gust += .007 * (target - gust);
+        const white = 2 * rand() - 1;
+        slow += a * (white - slow);
+        fast += b * (white - fast);
+        edge += b * (fast - slow - edge);
+        const envelope = Math.min(1, (i + 1) / (rise * rate), (n - i) / (fall * rate));
+        mix[start + i] += gain * edge * envelope * (1 + turbulence * gust);
+      }
+    }
+
+    // A damped band of air. Move its centre continuously without
+    // resetting the filter state when the throat or air speed changes.
+    function resonance() {
+      let low = 0, band = 0;
+      return (input, hz, damping) => {
+        const f = 2 * Math.sin(Math.PI * hz / rate);
+        low += f * band;
+        band += f * (input - low - damping * band);
+        return band;
+      };
+    }
+
+    if (name === 'dive') {
+      // The visible descent lasts 280 ms. Air shearing off two uneven
+      // edges makes a split whistle that disappears just before contact.
+      const air = resonance(), edge = resonance();
+      const entry = 1160 + rand() * 1060, drop = .42 + rand() * .26;
+      let drift = 0;
+      for (let i = 0; i < mix.length; i++) {
+        const u = i / mix.length;
+        drift += .008 * (rand() - .5 - drift);
+        const hz = entry * (1 - drop * u ** 1.37 + .79 * drift);
+        const wind = rand() * 2 - 1;
+        const whistle = air(wind, hz, .047) + .54 * edge(wind, hz * 1.48, .094);
+        mix[i] += .146 * whistle * Math.min(1, u * 4, (1 - u) * 11) * (.45 + .55 * u);
+      }
+      rush(0, seconds, 150, 1150, 1.37, .24, .033, .53);
+      rush(.08, .19, 45, 290, 2.9, .16, .03, .48);
+      for (let i = 0; i < 13; i++) {
+        rush(.10 + rand() * .14, .027, 850, 4900, .125, .009, .017);
+      }
+    } else if (name === 'cry') {
+      // Uneven vocal-fold pulses alternate with a slower, ragged growl.
+      // Opening the jaw raises the resonances, then the cry breaks into air.
+      const chest = resonance(), throat = resonance(), rasp = resonance();
+      let phase = 0, deep = 0, jitter = 0, pressure = 0, fold = 1;
+      for (let i = 0; i < mix.length; i++) {
+        const t = i / rate;
+        const open = Math.min(1, t / .24) * Math.exp(-Math.max(0, t - .28) * 2.6);
+        const force = Math.min(1, t / .085, (seconds - t) / .6);
+        jitter += .005 * (rand() * 2 - 1 - jitter);
+        phase += (68 + 264 * open ** 1.45) * (1 + jitter * 1.7) / rate;
+        deep += (47 + 31 * open) * (1 - jitter) / rate;
+        if (phase >= 1) {
+          phase -= 1;
+          fold = .48 + .52 * rand();
+        }
+        if (deep >= 1) deep -= 1;
+        const pulse = (Math.exp(-phase * 8) - .125) * fold;
+        const growl = Math.exp(-deep * 6) - .166;
+        const breath = (rand() * 2 - 1) * (.28 + .6 * Math.abs(growl));
+        const airflow = pulse * (1.15 + growl) + growl * .86 + breath;
+        pressure += .24 * (airflow - pressure);
+        const voice = .69 * chest(pressure, 165 + 155 * open, .65)
+          + .44 * throat(airflow, 415 + 555 * open, .31)
+          + .23 * rasp(airflow, 1240 + 780 * open, .24);
+        mix[i] += force * voice * (1 + .34 * Math.min(1, t / .52));
+      }
+      rush(.08, .64, 520, 3600, .4, .13, .46, .75);
+      rush(.19, seconds - .19, 90, 650, 1.72, .19, .6, .55);
+    } else if (name === 'wing') {
+      // A broad downstroke, then the membrane folds back through the air.
+      rush(.035, .35, 41, 192, 2.46, .087, .26, .47);
+      rush(0, .42, 65, 405, 2.35, .105, .31, .42);
+      rush(.036, .27, 380, 1850, .58, .085, .18, .55);
+      rush(.29, .26, 510, 2850, .18, .13, .13, .75);
+      for (let i = 0; i < 12; i++) {
+        rush(.07 + rand() * .18, .012 + rand() * .038, 640, 3200, .13, .003, .033);
+      }
+    } else if (name === 'fire') {
+      // A single moving jet through the whole sweep. The damage pulses
+      // update its position, never restart the attack.
+      rush(0, .29, 320, 4200, .96, .012, .27, .43);
+      rush(.006, .51, 95, 820, 1.86, .042, .46, .46);
+      rush(.02, seconds - .04, 54, 245, 1.69, .16, .32, .74);
+      rush(0, seconds, 100, 570, 1.28, .11, .31, .6);
+      rush(0, seconds - .09, 510, 2100, .48, .07, .22, .7);
+      rush(.012, seconds - .03, 1850, 6500, .13, .05, .24, .68);
+      for (let at = .12; at < seconds - .4; at += .13 + rand() * .32) {
+        rush(at, .25 + rand() * .19, 240, 1250, .62, .083, .26, .5);
+      }
+      for (let i = 0; i < 160; i++) {
+        rush(rand() * (seconds - .04), .004 + rand() * .016, 1400, 4200 + 4750 * rand(),
+          .12 + .31 * rand(), .00025, .014);
+      }
+    } else if (name === 'charge') {
+      // Strain builds in the rock beneath the growing sky flare.
+      rush(0, seconds, 39, 195, 4.65, .54, .063, .71);
+      rush(.05, .55, 170, 940, .91, .46, .07, .56);
+      for (let i = 0; i < 32; i++) {
+        const u = 1 - rand() ** 1.7;
+        rush(.54 * u, .02 + rand() * .055, 380, 1120 + rand() * 1700,
+          .12 + u * .47, .001, .047, .43);
+      }
+    } else if (name === 'discharge') {
+      // The whole fault opens once. Low pressure and a broad midrange
+      // split arrive together so the first frame reads on small speakers.
+      rush(0, .23, 40, 216, 7.9, .003, .22, .35);
+      rush(0, .155, 174, 1530, 2.75, .0006, .15, .38);
+      rush(0, .059, 1100, 7300, 1.39, .0001, .058, .44);
+      // Offset masses of stone subside at different speeds. Leave gaps
+      // between them instead of sustaining a continuous low-frequency bed.
+      for (const at of [.025, .115, .30, .415, .62, .84, 1.02]) {
+        const weight = (1 - at / 1.32) ** .84;
+        rush(at, .29, 32, 145, 7.7 * weight, .036, .21, .79);
+        rush(at, .19, 104, 525, 2.14 * weight, .014, .17, .7);
+        for (let i = 0; i < 9; i++) {
+          const start = at + rand() * .117;
+          const width = .015 + rand() * .063;
+          rush(start, width, 190, 660 + rand() * 1550, weight * (.38 + rand() * .84),
+            .0007, width * .92, .52);
+        }
+      }
+      // Fine debris continues briefly after the last slab settles.
+      for (let i = 0; i < 195; i++) {
+        const u = rand() ** 1.32;
+        const width = .003 + rand() * .024;
+        rush(u * 1.29, width, 670, 2100 + rand() * 4500,
+          (1 - u) ** .74 * (.15 + .59 * rand()), .0002, width * .94);
+      }
+    }
+    for (let i = 0; i < mix.length; i++) mix[i] = .93 * Math.tanh(mix[i]);
+    return mix;
+  }
+
+  const sounds = new Map();
+  const voices = new Set();
+  let jet;
+
+  function prepareSupport() {
+    function cache(key, samples) {
+      const buffer = context.createBuffer(1, samples.length, 44100);
+      buffer.getChannelData(0).set(samples);
+      sounds.set(key, buffer);
+    }
+    cache('stone', renderStone());
+    for (let i = 0; i < 4; i++) cache('dive' + i, renderSupport('dive', .274, 35 + i * 572));
+    cache('cry', renderSupport('cry', 1.42, 1275));
+    cache('wing', renderSupport('wing', .56, 187));
+    cache('fire', renderSupport('fire', 3.78, 512));
+    cache('charge', renderSupport('charge', .62, 7211));
+    cache('discharge', renderSupport('discharge', 1.34, 913));
+  }
+
+  function support(cue, x, { hit = 0, offset = 0 } = {}) {
     if (!context || suspended || document.hidden || phase !== 'battle' || preferences.muted || !preferences.effects) return;
     const now = context.currentTime;
-    if (!noise) {
-      noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
-      const data = noise.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const position = Math.max(-.78, Math.min(.78, (x - 540) / 610));
+    if (cue === 'fire' && jet) {
+      jet.pan?.pan.setTargetAtTime(position, now, .07);
+      return;
     }
+    const source = context.createBufferSource();
+    source.buffer = sounds.get(cue === 'dive' ? 'dive' + hit % 4 : cue);
+    const gain = context.createGain();
     const pan = context.createStereoPanner?.();
+    const levels = { dive: .5, cry: .61, wing: .66, fire: .7, charge: .6, discharge: .83 };
+    // Keep the approved first contact intact. Give the following stones
+    // a quieter, uneven cadence without pitch or waveform changes.
+    gain.gain.value = cue === 'stone' ? [1, .64, .73, .6, .79, .66, .84][hit] ?? .68 : levels[cue];
+    source.connect(gain);
     if (pan) {
-      pan.pan.value = Math.max(-.78, Math.min(.78, (x - 540) / 610));
+      pan.pan.value = position;
+      gain.connect(pan);
       pan.connect(effectsGain);
-    }
-    function layer(kind, from, to, peak, attack, length, delay = 0, q = .72) {
-      const start = now + delay;
-      const envelope = context.createGain();
-      envelope.gain.setValueAtTime(0, start);
-      envelope.gain.linearRampToValueAtTime(peak, start + attack);
-      envelope.gain.exponentialRampToValueAtTime(.0001, start + length);
-      envelope.connect(pan || effectsGain);
-      const tone = kind === 'sine' || kind === 'triangle';
-      const source = tone ? context.createOscillator() : context.createBufferSource();
-      const filter = tone ? source : context.createBiquadFilter();
-      filter.type = kind;
-      filter.frequency.setValueAtTime(from, start);
-      filter.frequency.exponentialRampToValueAtTime(to, start + length * .72);
-      if (!tone) {
-        source.buffer = noise;
-        filter.Q.value = q;
-        source.connect(filter);
-      }
-      filter.connect(envelope);
-      voices.add(source);
-      source.onended = () => voices.delete(source);
-      if (tone) source.start(start);
-      else source.start(start, Math.random() * .5);
-      source.stop(start + length);
-    }
-    if (cue === 'wing') {
-      layer('lowpass', 1050, 100, 1.2, .13, .64);
-      layer('sine', 93, 34, .26, .12, .49);
-      layer('bandpass', 490, 1470, .34, .09, .35, .32);
-    } else if (cue === 'breath') {
-      layer('bandpass', 480 + Math.random() * 270, 105, .85, .09, .64);
-      layer('highpass', 1900, 5400, .062, .06, .47);
-      layer('triangle', 75 + Math.random() * 12, 42, .105, .08, .52);
-      for (let i = 0; i < 3; i++) layer('bandpass', 4100, 700, .19, .002, .048, Math.random() * .2);
-    } else if (cue === 'stone') {
-      const source = context.createBufferSource();
-      source.buffer = stone;
-      source.connect(pan || effectsGain);
-      voices.add(source);
-      source.onended = () => voices.delete(source);
-      source.start();
-    }
+    } else gain.connect(effectsGain);
+    if (cue === 'fire') jet = { source, pan };
+    voices.add(source);
+    source.onended = () => {
+      voices.delete(source);
+      if (jet?.source === source) jet = null;
+    };
+    // Resume mid-sweep after mute or rotation without replaying ignition.
+    source.start(now, offset);
   }
 
   function stopCues() {
     for (const source of voices) source.stop();
     voices.clear();
+    jet = null;
     for (const player of channels.values()) {
       player.pause();
       player.currentTime = 0;
