@@ -185,3 +185,37 @@ h1, h2 { font-family: Georgia, serif; font-weight: 400; margin: 0; }
 @media (max-width: 450px) {
   .disclosure { position: fixed; top: calc(var(--screen-top) + var(--action-size) + 5px); right: var(--screen-right); width: min(18rem, calc(100vw - var(--screen-left) - var(--screen-right))); }
 }
+
+#rotate-tip { max-width: 30ch; line-height: 1.5; margin-top: 12px; }
+#screen-help {
+  width: min(490px, calc(100% - var(--screen-left) - var(--screen-right)));
+  max-height: calc(100dvh - var(--screen-top) - var(--screen-bottom));
+  padding: 14px 20px;
+  border: 1px solid #9d895e;
+  border-radius: 10px;
+  background: #1d2a22;
+  color: var(--ink);
+}
+#screen-help::backdrop { background: #0c1410bf; }
+#screen-help h2 { color: #ffe8bb; font-size: 1.3rem; }
+#screen-help p { color: var(--subtle); font-size: .88rem; line-height: 1.4; margin: 9px 0; }
+#screen-help strong { color: var(--ink); }
+.phone-landscape .scene { height: 100dvh; }
+.phone-landscape .map {
+  /* Use more of wide phone screens without cropping the outer tower plots. */
+  width: min(100vw, 206dvh);
+  height: min(100dvh, 69vw);
+}
+.phone-landscape .campaign-landscape {
+  width: min(100vw, 254dvh);
+}
+.phone-landscape .scene button { touch-action: manipulation; }
+
+/* Keep upper landmarks below the controls even in short in-app webviews.
+   Vertical percentage margins resolve against the map width. */
+.phone-landscape .landmark[data-stage="stormwatch"] {
+  margin-top: max(0px, calc(var(--screen-top) + var(--action-size) + 24px - 50dvh + 14.63%));
+}
+.phone-landscape .landmark[data-stage="ashglass"] {
+  margin-top: max(0px, calc(var(--screen-top) + 56px - 50dvh + 11.7%));
+}

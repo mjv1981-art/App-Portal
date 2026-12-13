@@ -41,6 +41,11 @@
   const phonePortrait = matchMedia('(pointer: coarse) and (orientation: portrait) and (max-width: 520px)');
   const fullscreenDisplay = matchMedia('(display-mode: fullscreen)');
   const fullscreenButton = element('fullscreen');
+  const screenHelp = element('screen-help');
+  const appleMobile = /iPhone|iPod|iPad/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia('(display-mode: standalone)');
+  const installed = () => navigator.standalone || standalone.matches || fullscreenDisplay.matches;
   const gameTools = element('game-tools');
   const buildControl = element('build-control');
   const soundSettings = document.querySelector('.battle-sound');
@@ -76,33 +81,46 @@
   function syncFullscreenButton() {
     const available = fullscreenAvailable();
     const active = Boolean(document.fullscreenElement);
-    fullscreenButton.hidden = !available;
+    const showHelp = appleMobile && !installed() && !available;
+    fullscreenButton.hidden = !active && !showHelp && (installed() || !available);
+    element('rotate-tip').hidden = !showHelp;
+    element('ios-steps').hidden = !appleMobile;
     fullscreenButton.dataset.action = active ? 'exit-fullscreen' : 'fullscreen';
-    fullscreenButton.textContent = fullscreenButton.title = active ? 'Exit fullscreen' : 'Enter fullscreen';
+    fullscreenButton.textContent = fullscreenButton.title = active ? 'Exit fullscreen'
+      : showHelp ? 'How to play without browser bars' : 'Enter fullscreen';
   }
 
-  async function toggleFullscreen() {
-    if (!fullscreenAvailable()) return;
+  function explainFullscreen() {
+    if (!screenHelp.open && !leaveDialog.open && !phonePortrait.matches) {
+      screenHelp.showModal();
+      updateBattlePause();
+    }
+  }
+
+  async function toggleFullscreen(automatic = false) {
+    if (!fullscreenAvailable()) {
+      if (!automatic) explainFullscreen();
+      return;
+    }
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else {
         await root.requestFullscreen({ navigationUI: 'hide' });
-        if (phoneLandscape.matches) await screen.orientation?.lock?.('landscape');
       }
     } catch {
-      // Browser controls and orientation policies vary. The page still fills its available viewport.
+      if (!automatic && !document.fullscreenElement) explainFullscreen();
     }
   }
 
   function tryBattleFullscreen() {
-    if (!phoneLandscape.matches || triedFullscreen || document.fullscreenElement
-      || !navigator.userActivation?.isActive || !fullscreenAvailable()) return;
+    if (!phoneLandscape.matches || triedFullscreen || installed() || document.fullscreenElement
+      || navigator.userActivation?.isActive === false || !fullscreenAvailable()) return;
     triedFullscreen = true;
-    toggleFullscreen();
+    toggleFullscreen(true);
   }
 
   function updateBattlePause() {
-    const shouldPause = Boolean(state && (phonePortrait.matches || leaveDialog.open));
+    const shouldPause = Boolean(state && (phonePortrait.matches || screenHelp.open || leaveDialog.open));
     if (shouldPause === audioPaused) return;
     audioPaused = shouldPause;
     battleAudio.suspend(shouldPause);
@@ -110,6 +128,8 @@
 
   function syncViewport() {
     const portrait = phonePortrait.matches;
+    if (portrait && screenHelp.open) screenHelp.close();
+    root.classList.toggle('phone-landscape', phoneLandscape.matches);
     root.classList.toggle('phone-portrait', portrait);
     if (portrait !== !rotateScreen.hidden) {
       if (portrait) focusBeforeRotation = document.activeElement;
@@ -1003,7 +1023,7 @@
 
   function frame(now) {
     frameId = requestAnimationFrame(frame);
-    if (leaveDialog.open || phonePortrait.matches) {
+    if (leaveDialog.open || screenHelp.open || phonePortrait.matches) {
       previousTime = undefined;
       return;
     }
@@ -1044,6 +1064,11 @@
     }
     if (closest <= Math.max(22, bounds.width * .016)) switchMagic(road);
   });
+  // Rotation changes the layout. Fullscreen needs a trusted gesture.
+  document.addEventListener('click', event => {
+    if (event.isTrusted && event.target.closest('.scene') && !event.target.closest('dialog')) tryBattleFullscreen();
+  }, true);
+  screenHelp.addEventListener('close', updateBattlePause);
   fullscreenButton.addEventListener('click', () => {
     triedFullscreen = true;
     toggleFullscreen();
@@ -1076,7 +1101,7 @@
       disclosure.querySelector('summary').focus();
       return;
     }
-    if (!state || leaveDialog.open || phonePortrait.matches || disclosure || event.ctrlKey || event.metaKey || event.altKey
+    if (!state || leaveDialog.open || screenHelp.open || phonePortrait.matches || disclosure || event.ctrlKey || event.metaKey || event.altKey
       || state.phase === 'won' || state.phase === 'lost') return;
     if (event.key === 'Escape' && state.selected !== null) {
       closeBuildMenu(true);
@@ -1093,6 +1118,9 @@
     if (fieldGuide.open) soundSettings.open = false;
   });
   phonePortrait.addEventListener('change', syncViewport);
+  phoneLandscape.addEventListener('change', syncViewport);
+  standalone.addEventListener('change', syncFullscreenButton);
+  window.visualViewport?.addEventListener('resize', syncViewport);
   fullscreenDisplay.addEventListener('change', syncFullscreenButton);
   document.addEventListener('fullscreenchange', syncFullscreenButton);
   window.addEventListener('resize', syncViewport);
