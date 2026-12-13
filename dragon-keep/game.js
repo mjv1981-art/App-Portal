@@ -181,7 +181,7 @@
       keep: 12, gold: 150, wave: 0, activeRoad: 'north', selected: null,
       phase: 'ready', clock: 0, waveTime: 0, spawned: 0, queue: [],
       runes: 2, supportCooldown: 0, support: null,
-      enemies: [], effects: [], reactions: [], plots: stage.points.map(point => ({ ...point, tower: null }))
+      enemies: [], bolts: [], effects: [], reactions: [], plots: stage.points.map(point => ({ ...point, tower: null }))
     };
     resetSupportShake();
     element('result').hidden = true;
@@ -441,6 +441,7 @@
 
   function finishWave() {
     state.runes += 1;
+    state.bolts.length = 0;
     if (state.wave === stage.waves.length - 1) {
       endRun(true);
       return;
@@ -467,6 +468,14 @@
     if (type === 'dragon') {
       cast.routes = Object.values(trails).filter(trail => trail.road === road);
       positionDragon(cast, 0);
+      cast.wing = -1;
+    } else if (type === 'firestorm') {
+      cast.strikes = [];
+      for (let at = spec.starts; at <= spec.stops; at += spec.interval) {
+        const i = cast.strikes.length;
+        const r = i ? spec.range * (.23 + .09 * (i % 4)) : 0;
+        cast.strikes.push({ at, x: cast.x + Math.cos(i * 2.4) * r, y: cast.y + Math.sin(i * 2.4) * r * .7 });
+      }
     }
     state.support = cast;
     state.runes -= spec.cost;
@@ -492,7 +501,7 @@
     const entry = Math.max(0, 1 - age / spec.starts);
     const exit = Math.max(0, (age - spec.stops) / (spec.duration - spec.stops));
     cast.dragonX = x + 48 + entry * 220 - exit * 260;
-    cast.dragonY = Math.max(44, y - 97) + Math.sin(age * 8) * 5;
+    cast.dragonY = Math.max(86, y - 97) + (reducedMotion.matches ? 0 : Math.sin(age * 11 * Math.PI / 4) * 6);
     cast.breathing = age >= spec.starts && age <= spec.stops;
   }
 
@@ -502,7 +511,34 @@
     if (!cast || cast.wave !== state.wave) return;
     const age = state.clock - cast.started;
     const spec = supportTypes[cast.type];
+    if (cast.type === 'dragon' && age < spec.duration) {
+      const wing = Math.floor(age * 11 / 8);
+      if (wing !== cast.wing) {
+        cast.wing = wing;
+        battleAudio.support('wing', cast.dragonX);
+      }
+    }
+    if (cast.type === 'firestorm') {
+      for (const strike of cast.strikes) {
+        if (!strike.heard && age >= strike.at - .28) {
+          strike.heard = true;
+          battleAudio.support('fall', strike.x);
+        }
+      }
+    }
     if (age < cast.nextHit || cast.nextHit > spec.stops) return;
+    if (cast.type === 'firestorm') {
+      const strike = cast.strikes.find(s => s.at === cast.nextHit);
+      cast.shakeAt = age;
+      battleAudio.support('boom', strike.x);
+    } else if (cast.type === 'dragon') {
+      positionDragon(cast, age);
+      cast.impacts = cast.impacts.filter(mark => age - mark.at < .6);
+      for (const [x, y] of cast.grounds) cast.impacts.push({ x, y, at: age });
+      battleAudio.support('breath', cast.dragonX);
+    } else {
+      battleAudio.support('boom', cast.x);
+    }
     const progress = cast.type === 'dragon' ? flightProgress(cast.nextHit) : 0;
     cast.nextHit += spec.interval;
     if (cast.type === 'armageddon') cast.impacts = [];
@@ -512,7 +548,7 @@
         || Math.abs(enemy.remaining - enemy.trail.length * progress) > spec.range)) continue;
       if (cast.type === 'firestorm' && Math.hypot(enemy.x - cast.x, enemy.y - cast.y) > spec.range) continue;
       dealDamage(enemy, spec.damage);
-      if (cast.type !== 'firestorm' || cast.hitAt === -Infinity) cast.shakeAt = age;
+      if (cast.type !== 'firestorm') cast.shakeAt = age;
       cast.hitAt = age;
       if (cast.type === 'armageddon') cast.impacts.push([enemy.x, enemy.y]);
     }
@@ -532,9 +568,10 @@
     enemy.hitAt = state.clock;
   }
 
-  function findLeader({ road, x, y }, range) {
+  function findLeader({ road, x, y, tower }, range) {
     let leader = null;
     for (const enemy of state.enemies) {
+      if (tower?.type === 'ballista' && enemy.incoming >= enemy.hp) continue;
       if (enemy.escaped || enemy.hp <= 0 || enemy.road !== road || Math.hypot(enemy.x - x, enemy.y - y) > range) continue;
       if (!leader || enemy.remaining < leader.remaining) leader = enemy;
     }
@@ -561,6 +598,74 @@
       target = neighbor;
     }
     return targets.map(enemy => [enemy.x, enemy.y - 12]);
+  }
+
+  function launchBolt(plot, target, damage, powered) {
+    const { tower, x, y } = plot;
+    const originY = y - 49;
+    const duration = .11 + Math.hypot(target.x - x, target.y - y) * .00125;
+    const travel = target.stats.speed * (duration - target.chill * Math.min(duration, Math.max(0, target.chillTimer)));
+    const [tx, ty] = position(target.trail, target.distance + travel);
+    const height = target.stats.boltMultiplier ? 15 : 12;
+    const lift = duration * duration * 205;
+    tower.aim = Math.atan2(ty - height - originY, tx - x);
+    const reserved = Math.round(damage * (target.stats.boltMultiplier || 1));
+    target.incoming = (target.incoming || 0) + reserved;
+    state.bolts.push({
+      x: x + Math.cos(tower.aim) * 14, y: originY + Math.sin(tower.aim) * 14,
+      tx, ty: ty - height, lift, height, target, powered, reserved, duration, fired: state.clock
+    });
+    battleAudio.play('ballista-shot');
+  }
+
+  function advanceBolts() {
+    state.bolts = state.bolts.filter(shot => {
+      const { target, duration, fired, height, reserved } = shot;
+      const alive = !target.escaped && target.hp > 0;
+      // Reconcile changes in chill during flight, including turns in the road.
+      if (alive) {
+        const left = Math.max(0, duration - (state.clock - fired));
+        const travel = target.stats.speed * (left - target.chill * Math.min(left, Math.max(0, target.chillTimer)));
+        const [x, y] = position(target.trail, target.distance + travel);
+        shot.tx = x;
+        shot.ty = y - height;
+      }
+      if (state.clock - fired < duration) return true;
+      target.incoming -= reserved;
+      if (alive) {
+        const armor = target.stats.boltMultiplier;
+        if (armor) target.blockAt = state.clock;
+        dealDamage(target, reserved);
+        battleAudio.play('ballista-impact');
+        state.effects.push({ type: 'splinters', x: shot.tx, y: shot.ty, powered: shot.powered, duration: .24, life: .24 });
+      }
+      return false;
+    });
+  }
+
+  function drawBolt({ x, y, tx, ty, lift, duration, fired, powered }) {
+    const t = (state.clock - fired) / duration;
+    const dx = tx - x, dy = ty - y;
+    const point = u => [x + dx * u, y + dy * u - 4 * lift * u * (1 - u)];
+    const [px, py] = point(t);
+    const accent = powered ? '#aaffcc' : '#ffd888';
+    canvas.save();
+    if (!reducedMotion.matches) {
+      for (let i = 0; i < 7; i++) {
+        canvas.globalAlpha = .5 - i * .07;
+        drawLine(canvas, [point(Math.max(0, t - i * .05)), point(Math.max(0, t - (i + 1) * .05))], accent, 2);
+      }
+      canvas.globalAlpha = 1;
+      ellipse(canvas, px, y + dy * t + 49 * (1 - t) + 12 * t, 8, 2, '#23131455');
+    }
+    canvas.translate(px, py);
+    canvas.rotate(Math.atan2(dy - 4 * lift * (1 - 2 * t), dx));
+    drawLine(canvas, [[-25, 0], [-4, 0]], '#331e16', 4);
+    drawLine(canvas, [[-25, -.5], [-4, -.5]], accent, 1.6);
+    polygon(canvas, [[1, 0], [-9, -4], [-7, 0], [-9, 4]], '#41261a');
+    polygon(canvas, [[0, 0], [-8, -3], [-6, 1]], '#fffbe2');
+    polygon(canvas, [[-18, 0], [-26, -4], [-24, 0], [-26, 4]], accent);
+    canvas.restore();
   }
 
   function advanceWave(dt) {
@@ -598,6 +703,7 @@
     }
 
     const previousCount = state.enemies.length;
+    advanceBolts();
     advanceSupport(dt);
     for (const plot of state.plots) {
       const { tower, road, x, y } = plot;
@@ -613,15 +719,8 @@
       tower.firedAt = state.clock;
       const damage = spec.damage + (tower.level - 1) * spec.damageStep;
       if (tower.type === 'ballista') {
-        tower.aim = Math.atan2(leader.y - (leader.stats.boltMultiplier ? 15 : 0) - y + 49, leader.x - x);
-        battleAudio.play('ballista-shot');
-        if (leader.stats.boltMultiplier) {
-          // Match the shield flare to the end of the bolt's flight.
-          leader.blockAt = state.clock + .13;
-          leader.hp -= Math.round(damage * leader.stats.boltMultiplier);
-        } else {
-          dealDamage(leader, damage);
-        }
+        launchBolt(plot, leader, damage, powered);
+        continue;
       } else if (tower.type === 'frost') {
         battleAudio.play('frost-pulse');
         for (const enemy of state.enemies) {
@@ -636,11 +735,7 @@
         state.effects.push({ type: 'lightning', x, y, chain, powered, duration: .24, life: .24 });
         continue;
       }
-      const ballista = tower.type === 'ballista';
-      const duration = ballista ? .18 : .39;
-      const muzzleX = ballista ? x + Math.cos(tower.aim) * 14 : x;
-      const muzzleY = ballista ? y - 49 + Math.sin(tower.aim) * 14 : y;
-      state.effects.push({ type: tower.type, x: muzzleX, y: muzzleY, toX: leader.x, toY: leader.y - (leader.stats.boltMultiplier ? 15 : 0), powered, duration, life: duration });
+      state.effects.push({ type: tower.type, x, y, toX: leader.x, toY: leader.y - (leader.stats.boltMultiplier ? 15 : 0), powered, duration: .39, life: .39 });
     }
 
     const defeated = state.enemies.filter(enemy => !enemy.escaped && enemy.hp <= 0);
@@ -760,10 +855,16 @@
     const age = 1 - life / duration;
     canvas.save();
     canvas.globalAlpha = Math.min(1, life / duration * 1.8);
-    if (type === 'ballista') {
-      const t = Math.min(1, age * 1.35);
-      const tail = Math.max(0, t - .22);
-      drawLine(canvas, [[x + (toX - x) * tail, y + (toY - y) * tail], [x + (toX - x) * t, y + (toY - y) * t]], powered ? '#dbffc5' : '#ffe0a0', 3);
+    if (type === 'splinters') {
+      if (!reducedMotion.matches) {
+        for (let i = 0; i < 9; i++) {
+          const angle = i * 2.4;
+          const r = (6 + i * 2) * Math.sqrt(age);
+          const tip = d => [x + Math.cos(angle) * d, y + Math.sin(angle) * d + age * age * 10];
+          drawLine(canvas, [tip(r * .6), tip(r)], powered ? '#adffca' : '#ffdd84', 2);
+        }
+      }
+      ellipse(canvas, x, y, 6 * (1 - age), 6 * (1 - age), '#fff5cd');
     } else if (type === 'frost') {
       drawLine(canvas, [[x, y - 8], [toX, toY]], powered ? '#c4ffd9' : '#a8e8ff', 2);
       ellipse(canvas, toX, toY, 11 + 22 * age, 6 + 12 * age, '#9ef1ed55');
@@ -839,6 +940,7 @@
       }
       battleAnimation.drawTower(icon.getContext('2d'), tower, state.clock, towerPreparing(plot));
     });
+    state.bolts.forEach(drawBolt);
     state.effects.forEach(drawEffect);
     drawSupport();
   }
@@ -910,11 +1012,7 @@
     state.clock += dt;
     if (state.phase === 'running') advanceWave(dt);
     state.effects = state.effects.filter(effect => {
-      const previousLife = effect.life;
       effect.life -= dt;
-      if (effect.type === 'ballista' && previousLife > .05 && effect.life <= .05) {
-        battleAudio.play('ballista-impact');
-      }
       return effect.life > 0;
     });
     state.reactions = state.reactions.filter(reaction => reaction.ends > state.clock);

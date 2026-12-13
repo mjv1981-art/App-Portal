@@ -78,31 +78,139 @@ const battleSupportArt = (() => {
     ctx.restore();
   }
 
-  function breath(ctx, mouthX, mouthY, x, y, age, motion) {
-    const fire = ctx.createLinearGradient(mouthX, mouthY, x, y);
-    fire.addColorStop(0, '#fff4b8');
-    fire.addColorStop(.37, '#ffcb60e8');
-    fire.addColorStop(.74, '#f45a26ca');
-    fire.addColorStop(1, '#c8341a21');
-    const width = 34 + Math.sin(age * 22) * 7 * motion;
-    ctx.fillStyle = fire;
-    ctx.beginPath();
-    ctx.moveTo(mouthX, mouthY - 3);
-    ctx.quadraticCurveTo(x + 23, y - 55, x - width, y + 8);
-    ctx.quadraticCurveTo(x, y + 17, x + width, y - 1);
-    ctx.quadraticCurveTo(x + 32, y - 50, mouthX, mouthY + 4);
-    ctx.fill();
+  // Paint soft-edged heat and soot once, then advect them with the plume.
+  function brush(stops) {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 96;
+    const c = tile.getContext('2d');
+    const g = c.createRadialGradient(48, 48, 0, 48, 48, 48);
+    stops.forEach((color, i) => g.addColorStop(i / (stops.length - 1), color));
+    c.fillStyle = g;
+    c.fillRect(0, 0, 96, 96);
+    return tile;
   }
+
+  const flame = brush(['#fffbc9', '#ffcf54f0', '#ff651acc', '#cb290b6a', '#a6170000']);
+  const soot = brush(['#251926cb', '#413039a1', '#50373155', '#39211d00']);
+  const halo = brush(['#fff8aa', '#ff9b32aa', '#ff480b48', '#ff330000']);
+  function dab(ctx, tile, x, y, w, h = w) {
+    ctx.drawImage(tile, x - w, y - h, w * 2, h * 2);
+  }
+
+  function burn(ctx, x, y, time, size, still) {
+    const age = still ? .3 : time;
+    dab(ctx, soot, x, y + 2, size * 1.3, size * .48);
+    for (let i = 0; i < 16; i++) {
+      const t = (age * (1.7 + i % 3 * .26) + i * .618) % 1;
+      const sx = Math.sin(i * 37) * size * .76;
+      const h = size * (.6 + .6 * Math.cos(i * 5) ** 2);
+      const r = size * (.18 + .25 * (1 - t));
+      const px = x + sx + Math.sin(7 * t + i) * t * 7;
+      const py = y - h * t + Math.cos(i) * size * .12;
+      ctx.save();
+      ctx.globalAlpha *= 1 - t * t;
+      dab(ctx, flame, px, py, r * 1.25, r * 1.6);
+      ctx.restore();
+    }
+  }
+
+  function tongues(ctx, x, y, time, size) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size, size);
+    for (let i = 0; i < 21; i++) {
+      const phase = i * 23.4 + time * (8 + i % 5);
+      const offset = Math.sin(i * 16.3) * .83;
+      const height = (.73 + .29 * Math.sin(phase) + .24 * Math.cos(phase * .63)) * (1.24 - .65 * Math.abs(offset));
+      const curl = Math.sin(phase * .71) * .27;
+      const w = .08 + .09 * (1 + Math.sin(phase * .57));
+      ctx.save();
+      ctx.translate(offset, Math.cos(i * 17) * .14);
+      ctx.scale(1, height);
+      for (const color of ['#fc490e9c', '#ffb31dbd', '#fff3a0cc']) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(-w, 0);
+        ctx.bezierCurveTo(-w * 1.5, -.33, curl * 1.9, -.52, curl - .09, -1.25);
+        ctx.bezierCurveTo(curl + .35, -.64, -curl * .33, -.69, w, -.23);
+        ctx.quadraticCurveTo(w, .1, -w, 0);
+        ctx.fill();
+        ctx.scale(.68, .68);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function breath(ctx, mx, my, x, y, age, motion) {
+    const time = motion ? age : .4;
+    ctx.save();
+    ctx.lineCap = 'round';
+    // Widening, interleaved streams. Each eddy travels from jaw to ground.
+    for (let strand = -2; strand <= 2; strand++) {
+      for (let i = 0; i < 19; i++) {
+        const t = (i + (time * 6 + strand + 2) % 1) / 19;
+        const phase = t * 13 - time * 18 + strand * 2;
+        const r = 4 + t * (15 + 5 * Math.sin(phase));
+        const px = mx + (x - mx) * t + t * (strand * 11 + 9 * Math.sin(phase));
+        const py = my + (y - my) * t - 27 * t * (1 - t) + t * 6 * Math.cos(phase);
+        dab(ctx, flame, px, py, r, r * 1.32);
+      }
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    for (let strand = -3; strand <= 3; strand++) {
+      ctx.beginPath();
+      ctx.moveTo(mx, my);
+      for (let i = 1; i <= 24; i++) {
+        const t = i / 24;
+        const curl = Math.sin(14 * t - time * 16 + strand) * 8 + Math.cos(t * 34 - time * 31) * 3;
+        ctx.lineTo(mx + (x - mx) * t + (strand * 8 + curl) * t, my + (y - my) * t - 27 * t * (1 - t));
+      }
+      ctx.strokeStyle = strand % 2 ? '#ff9b235c' : '#ffca524e';
+      ctx.lineWidth = 2 + Math.cos(strand + time * 12);
+      ctx.stroke();
+    }
+    dab(ctx, halo, mx, my, 15);
+    dab(ctx, halo, x, y, 67, 29);
+    ctx.strokeStyle = '#fff3acbd';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 24; i++) {
+      const t = (time * 2.9 + i * .618) % 1;
+      const dx = x - mx + Math.sin(i * 33) * 42;
+      const dy = y - my - Math.cos(i) * 15;
+      ctx.beginPath();
+      ctx.moveTo(mx + dx * t, my + dy * t);
+      ctx.lineTo(mx + dx * t * .93, my + dy * t * .93);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
 
   function drawDragon(ctx, cast, age, reducedMotion) {
     const { dragonX: cx, dragonY: cy } = cast;
     const mouthX = cx - 54;
     const mouthY = cy - 4;
+    if (!reducedMotion) {
+      dab(ctx, soot, cx + 16, cy + 109, 83, 24);
+      for (const mark of cast.impacts) {
+        const t = (age - mark.at) / .75;
+        if (t < 0 || t >= 1) continue;
+        ctx.save();
+        ctx.globalAlpha *= (1 - t) * .83;
+        dab(ctx, soot, mark.x, mark.y, 55, 16);
+        dab(ctx, halo, mark.x, mark.y, 43, 13);
+        sparks(ctx, mark.x, mark.y, age, 27, 8);
+        ctx.restore();
+      }
+    }
     if (cast.breathing) {
       for (const [x, y] of cast.grounds) {
-        groundGlow(ctx, x, y, 53);
-        breath(ctx, mouthX, mouthY, x, y, age, reducedMotion ? 0 : 1);
+        groundGlow(ctx, x, y, 77);
         smoke(ctx, x, y, age, 72, reducedMotion ? 6 : 13);
+        breath(ctx, mouthX, mouthY, x, y, age, !reducedMotion);
+        burn(ctx, x, y, age, 40, reducedMotion);
+        tongues(ctx, x, y, reducedMotion ? .3 : age, 40);
         if (!reducedMotion) sparks(ctx, x, y, age, 50, 17);
       }
     }
@@ -121,35 +229,66 @@ const battleSupportArt = (() => {
   }
 
   function drawFirestorm(ctx, cast, age, reducedMotion) {
-    const { x, y, radius, duration } = cast;
     ctx.save();
-    ctx.globalAlpha = envelope(age, duration, .25, .6);
-    groundGlow(ctx, x, y, radius);
-    ctx.strokeStyle = '#ffc476b5';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([5, 11]);
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    for (let index = 0; index < 7; index++) {
-      const angle = index * 2.4;
-      const px = x + Math.cos(angle) * radius * .69;
-      const py = y + Math.sin(angle) * radius * .49;
-      groundGlow(ctx, px, py, 23);
-      const rise = reducedMotion ? 26 : 20 + (1 + Math.sin(age * 9 + angle)) * 12;
-      const flame = ctx.createLinearGradient(px, py, px, py - rise);
-      flame.addColorStop(0, '#ffe39ef0');
-      flame.addColorStop(.44, '#f36f28dd');
-      flame.addColorStop(1, '#993e2400');
-      ctx.fillStyle = flame;
-      ctx.beginPath();
-      ctx.moveTo(px - 12, py + 1);
-      ctx.quadraticCurveTo(px - 13, py - rise * .55, px + 6, py - rise);
-      ctx.quadraticCurveTo(px + 3, py - rise * .5, px + 12, py + 1);
-      ctx.fill();
-      smoke(ctx, px, py, age + index * .13, 12, reducedMotion ? 2 : 4);
-      if (!reducedMotion) sparks(ctx, px, py, age + index * .2, 24, 5);
+    ctx.globalAlpha = envelope(age, cast.duration, .1, .23);
+    groundGlow(ctx, cast.x, cast.y, cast.radius);
+    for (const { at, x, y } of cast.strikes) {
+      const t = age - at;
+      if (t < -.28 || t > 1.65) continue;
+      ctx.save();
+      if (t < 0) {
+        const p = 1 + t / .28;
+        dab(ctx, halo, x, y, 37 * p, 14 * p);
+        if (!reducedMotion) {
+          ctx.translate(x + 147 * (1 - p * p), y - 360 * (1 - p * p));
+          ctx.rotate(.39);
+          for (let i = 15; i >= 0; i--) {
+            const u = i / 16;
+            ctx.globalAlpha = (1 - u) ** 1.3;
+            dab(ctx, flame, Math.sin(i * 3 + age * 31) * u * 11, -i * 8, 20 - 12 * u, 29);
+          }
+          ctx.globalCompositeOperation = 'lighter';
+          for (let j = 0; j < 19; j++) {
+            const u = (age * 5 + j * .618) % 1;
+            const sx = Math.sin(j * 41) * (10 + u * 13);
+            ellipse(ctx, sx, -u * 133, 1.3 * (1 - u), 10 * (1 - u), '#ffb248');
+          }
+          dab(ctx, halo, 0, 0, 40);
+          ellipse(ctx, 0, 0, 7, 10, '#fffde3');
+        }
+      } else {
+        ctx.globalAlpha *= clamp((1.65 - t) * 1.6);
+        dab(ctx, soot, x, y, 48, 19);
+        for (let i = 0; i < 8; i++) {
+          const u = (t * .93 + i * .618) % 1;
+          ctx.save();
+          ctx.globalAlpha *= Math.sin(u * Math.PI) * .68;
+          dab(ctx, soot, x + Math.cos(i * 5) * 22 + u * 23, y - u * 83, 12 + 26 * u);
+          ctx.restore();
+        }
+        const size = 29 + 24 * Math.exp(-t * 8);
+        burn(ctx, x, y, t, size, reducedMotion);
+        tongues(ctx, x, y, reducedMotion ? .3 : t, size);
+        if (!reducedMotion && t < .43) {
+          const u = t / .43;
+          ctx.globalAlpha *= 1 - u;
+          const spread = 1 - (1 - u) ** 4;
+          ctx.strokeStyle = '#ffcd7db3';
+          ctx.lineWidth = 1 + 5 * (1 - spread);
+          ctx.beginPath();
+          ctx.arc(x + (cast.x - x) * spread, y + (cast.y - y) * spread, cast.radius * spread, 0, Math.PI * 2);
+          ctx.stroke();
+          for (let i = 0; i < 30; i++) {
+            const dx = Math.sin(i * 27) * (40 + i * 2);
+            const dy = 117 * u - 62 - (i * 19 % 94);
+            const r = 1 + i % 3;
+            ellipse(ctx, x + u * dx, y + u * dy, r, r * 1.4, i % 3 ? '#ffc24b' : '#442623');
+          }
+          ctx.globalCompositeOperation = 'lighter';
+          dab(ctx, halo, x, y, 108 * (1 - u), 76 * (1 - u));
+        }
+      }
+      ctx.restore();
     }
     ctx.restore();
   }

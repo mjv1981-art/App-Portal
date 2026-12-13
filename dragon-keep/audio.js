@@ -67,8 +67,7 @@ const battleAudio = (() => {
 
   function startMixer() {
     const Context = window.AudioContext || window.webkitAudioContext;
-    // File URLs play through native elements because media-source routing can reject local origins.
-    if (!Context || !/^https?:$/.test(location.protocol)) return;
+    if (!Context) return;
     try {
       context = new Context();
       musicGain = context.createGain();
@@ -88,7 +87,8 @@ const battleAudio = (() => {
   }
 
   function route(player, bus) {
-    if (!context) return;
+    // Keep local-file media on native playback while allowing synthesized cues.
+    if (!context || !/^https?:$/.test(location.protocol)) return;
     try {
       context.createMediaElementSource(player).connect(bus);
       routed.add(player);
@@ -118,7 +118,71 @@ const battleAudio = (() => {
     if (music.paused) void music.play().catch(() => {});
   }
 
+  let noise;
+  const voices = new Set();
+
+  function support(cue, x) {
+    if (!context || suspended || document.hidden || phase !== 'battle' || preferences.muted || !preferences.effects) return;
+    const now = context.currentTime;
+    if (!noise) {
+      noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const pan = context.createStereoPanner?.();
+    if (pan) {
+      pan.pan.value = Math.max(-.78, Math.min(.78, (x - 540) / 610));
+      pan.connect(effectsGain);
+    }
+    function layer(kind, from, to, peak, attack, length, delay = 0, q = .72) {
+      const start = now + delay;
+      const envelope = context.createGain();
+      envelope.gain.setValueAtTime(0, start);
+      envelope.gain.linearRampToValueAtTime(peak, start + attack);
+      envelope.gain.exponentialRampToValueAtTime(.0001, start + length);
+      envelope.connect(pan || effectsGain);
+      const tone = kind === 'sine' || kind === 'triangle';
+      const source = tone ? context.createOscillator() : context.createBufferSource();
+      const filter = tone ? source : context.createBiquadFilter();
+      filter.type = kind;
+      filter.frequency.setValueAtTime(from, start);
+      filter.frequency.exponentialRampToValueAtTime(to, start + length * .72);
+      if (!tone) {
+        source.buffer = noise;
+        filter.Q.value = q;
+        source.connect(filter);
+      }
+      filter.connect(envelope);
+      voices.add(source);
+      source.onended = () => voices.delete(source);
+      if (tone) source.start(start);
+      else source.start(start, Math.random() * .5);
+      source.stop(start + length);
+    }
+    if (cue === 'wing') {
+      layer('lowpass', 1050, 100, 1.2, .13, .64);
+      layer('sine', 93, 34, .26, .12, .49);
+      layer('bandpass', 490, 1470, .34, .09, .35, .32);
+    } else if (cue === 'breath') {
+      layer('bandpass', 480 + Math.random() * 270, 105, .85, .09, .64);
+      layer('highpass', 1900, 5400, .062, .06, .47);
+      layer('triangle', 75 + Math.random() * 12, 42, .105, .08, .52);
+      for (let i = 0; i < 3; i++) layer('bandpass', 4100, 700, .19, .002, .048, Math.random() * .2);
+    } else if (cue === 'fall') {
+      layer('bandpass', 2600, 370, .66, .22, .33, 0, 3);
+      layer('sine', 920, 142, .062, .21, .31);
+    } else if (cue === 'boom') {
+      layer('sine', 128 + Math.random() * 18, 32, .61, .008, .68);
+      layer('lowpass', 1950, 94, 1.45, .012, 1.13);
+      layer('highpass', 870, 3900, .25, .003, .16);
+      layer('bandpass', 330, 84, .74, .07, 1.3, .08);
+      for (let i = 0; i < 8; i++) layer('bandpass', 2200 + Math.random() * 2000, 460, .24, .002, .085, .05 + Math.random() * .32);
+    }
+  }
+
   function stopCues() {
+    for (const source of voices) source.stop();
+    voices.clear();
     for (const player of channels.values()) {
       player.pause();
       player.currentTime = 0;
@@ -231,5 +295,5 @@ const battleAudio = (() => {
     void player.play().catch(() => {});
   }
 
-  return { show, startBattle, finishBattle, suspend, play };
+  return { show, startBattle, finishBattle, suspend, play, support };
 })();
