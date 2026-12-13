@@ -75,6 +75,9 @@ const battleAudio = (() => {
       musicGain.connect(context.destination);
       effectsGain.connect(context.destination);
       resumeMixer();
+      const impact = renderStone();
+      stone = context.createBuffer(1, impact.length, 44100);
+      stone.getChannelData(0).set(impact);
     } catch {
       context = undefined;
       musicGain = undefined;
@@ -118,6 +121,60 @@ const battleAudio = (() => {
     if (music.paused) void music.play().catch(() => {});
   }
 
+  // One dry contact. Render the broadband layers once at a fixed sample rate
+  // so the fracture timing is identical on phones and desktops.
+  function renderStone() {
+    const rate = 44100;
+    const samples = new Float32Array(Math.round(rate * .415));
+    let seed = 31281;
+    function random() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+
+    // Difference of low-pass filters, with no oscillator or resonant feedback.
+    function grit(start, duration, low, high, gain, decay, attack = .0002) {
+      const a = 1 - Math.exp(-2 * Math.PI * low / rate);
+      const b = 1 - Math.exp(-2 * Math.PI * high / rate);
+      const first = Math.round(start * rate);
+      const count = Math.min(samples.length - first, Math.round(rate * duration));
+      let slow = 0, fast = 0, body = 0;
+      for (let i = 0; i < count; i++) {
+        const white = random() * 2 - 1;
+        fast += b * (white - fast);
+        slow += a * (white - slow);
+        body += b * (fast - slow - body);
+        const u = i / count;
+        const edge = Math.min(1, (i + 1) / (attack * rate), (1 - u) * 8);
+        samples[first + i] += (high < 400 ? body : fast - slow) * gain * edge * Math.exp(-decay * u);
+      }
+    }
+
+    // Body and torn edges start together. The cracks fuse within 26 ms.
+    grit(0, .192, 29, 122, 15.5, 4.5, .002);
+    grit(0, .107, 84, 364, 4.2, 4.1);
+    grit(0, .064, 310, 2600, 1.3, 4.8);
+    for (const ms of [0, 1.1, 3.8, 4.6, 9.3, 14, 15.7, 25.3]) {
+      grit(ms / 1000, .004 + random() * .009, 720, 4900 + random() * 5900,
+        1.35 / (1 + ms * .1), 4, .00004);
+    }
+
+    // Small chips tumble over a bed of grit. Shorten and darken each scrape.
+    for (let i = 0; i < 94; i++) {
+      const u = random() ** 1.4;
+      grit(.028 + u * .348, .004 + random() * .014, 550 + random() * 1300,
+        2800 + random() * 5800, (.08 + random() * .58) * (1 - .83 * u), 4);
+    }
+    for (let i = 0; i < 55; i++) {
+      const u = i / 55;
+      grit(.044 + u * .328 + random() * .009, .023 + .028 * (1 - u),
+        190, 730 + (1 - u) * 1700, (.13 + random() * .31) * (1 - u), 2, .005);
+    }
+    for (let i = 0; i < samples.length; i++) samples[i] = .94 * Math.tanh(samples[i] * 1.55);
+    return samples;
+  }
+
+  let stone;
   let noise;
   const voices = new Set();
 
@@ -168,15 +225,13 @@ const battleAudio = (() => {
       layer('highpass', 1900, 5400, .062, .06, .47);
       layer('triangle', 75 + Math.random() * 12, 42, .105, .08, .52);
       for (let i = 0; i < 3; i++) layer('bandpass', 4100, 700, .19, .002, .048, Math.random() * .2);
-    } else if (cue === 'fall') {
-      layer('bandpass', 2600, 370, .66, .22, .33, 0, 3);
-      layer('sine', 920, 142, .062, .21, .31);
-    } else if (cue === 'boom') {
-      layer('sine', 128 + Math.random() * 18, 32, .61, .008, .68);
-      layer('lowpass', 1950, 94, 1.45, .012, 1.13);
-      layer('highpass', 870, 3900, .25, .003, .16);
-      layer('bandpass', 330, 84, .74, .07, 1.3, .08);
-      for (let i = 0; i < 8; i++) layer('bandpass', 2200 + Math.random() * 2000, 460, .24, .002, .085, .05 + Math.random() * .32);
+    } else if (cue === 'stone') {
+      const source = context.createBufferSource();
+      source.buffer = stone;
+      source.connect(pan || effectsGain);
+      voices.add(source);
+      source.onended = () => voices.delete(source);
+      source.start();
     }
   }
 

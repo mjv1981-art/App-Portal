@@ -538,26 +538,18 @@
         battleAudio.support('wing', cast.dragonX);
       }
     }
-    if (cast.type === 'firestorm') {
-      for (const strike of cast.strikes) {
-        if (!strike.heard && age >= strike.at - .28) {
-          strike.heard = true;
-          battleAudio.support('fall', strike.x);
-        }
-      }
-    }
     if (age < cast.nextHit || cast.nextHit > spec.stops) return;
     if (cast.type === 'firestorm') {
       const strike = cast.strikes.find(s => s.at === cast.nextHit);
       cast.shakeAt = age;
-      battleAudio.support('boom', strike.x);
+      battleAudio.support('stone', strike.x);
     } else if (cast.type === 'dragon') {
       positionDragon(cast, age);
       cast.impacts = cast.impacts.filter(mark => age - mark.at < .6);
       for (const [x, y] of cast.grounds) cast.impacts.push({ x, y, at: age });
       battleAudio.support('breath', cast.dragonX);
     } else {
-      battleAudio.support('boom', cast.x);
+      battleAudio.support('stone', cast.x);
     }
     const progress = cast.type === 'dragon' ? flightProgress(cast.nextHit) : 0;
     cast.nextHit += spec.interval;
