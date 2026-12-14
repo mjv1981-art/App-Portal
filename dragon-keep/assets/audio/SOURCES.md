@@ -38,3 +38,50 @@ The original WAVs were selected individually from the repository’s [master rev
 Game assets are 44.1 kHz stereo PCM WAV. The [first approval player](../../previews/dragon-keep-audio-approval.html) plays a 37-second MP3 with the original six cues against the score, a brief series of overlapping cues, and the loop transition. FFmpeg `ebur128` on the decoded MP3 measured −2.3 dBTP and −21.4 LUFS. In the first isolated placement of each cue over the score, its strongest 100 ms window within the first 400 ms was 3.9 to 16.1 dB above the corresponding music window by stereo RMS. Audibility on individual speakers is a listening check.
 
 The [30-second busy mix](../../previews/dragon-keep-busy-mix.mp3) is an offline render using both loops, all 13 effects, the runtime maximum linear gains of 0.63 for music and 0.55 for effects, and the three-voice effects limit. FFmpeg `ebur128` measured the WAV at −8.9 dBTP and the decoded MP3 at −9.0 dBTP. Both measured −26.4 LUFS integrated. Loop-boundary sample differences were 0.00095 of full scale for battle and 0.00024 for the campaign. The renderer schedules cue overlaps directly, and the browser gate verifies live event routing separately.
+
+## Super abilities
+
+The environmental cues use pitch and speed changes, layered edits, equalization, panning and stereo reverberation. A few extracts are reversed for the buildup. All credits below apply to the game audio and to the listening files. No film or television clips were used.
+
+### Armageddon
+
+- Mike Koenig, [Thunder Strike 1](https://soundbible.com/2015-Thunder-Strike-1.html) and [Thunder Strike 2](https://soundbible.com/2016-Thunder-Strike-2.html), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Excerpts form the rising sky, lightning break and distant rolling thunder.
+- spookymodem, [Falling Rock](https://opengameart.org/content/falling-rock), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Layered rockslide at two depths.
+- rubberduck, [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx), [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Fractures, splintering and individual bouncing stones.
+- NenadSimic, [Muffled Distant Explosion](https://opengameart.org/content/muffled-distant-explosion), [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Low pressure swell behind the first break.
+
+### Firestorm
+
+- Mike Koenig, [Large Fireball](https://soundbible.com/1348-Large-Fireball.html) and [House On Fire](https://soundbible.com/1901-House-On-Fire.html), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Sweeping flares and the sustained burn.
+- spookymodem, [Torch Fire Spell](https://opengameart.org/content/torch-fire-spell), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Torch sweeps underneath the impacts.
+- Bart K., [Spell 4 (fire)](https://opengameart.org/content/spell-4-fire), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Opening and closing ignitions.
+- AntumDeluge, [Fire Crackling](https://opengameart.org/content/fire-crackling), [CC0](https://creativecommons.org/publicdomain/zero/1.0/). High ember snaps.
+
+### Firestorm • impact revision
+
+The first 188 ms of the prior licensed Firestorm mix remain intact. The sound dips before the first strike at 0.28 seconds. Seven staggered explosions follow the existing damage timing at 0.43-second intervals. The two strongest blows bookend five shorter responses. The original fire recording carries through the quieter spaces. The previous source credits for Firestorm still apply, along with rubberduck’s rock fragments cited above.
+
+These additional [CC0](https://creativecommons.org/publicdomain/zero/1.0/) Freesound recordings were trimmed, pitch-shaped, filtered, panned and mixed with short reflections.
+
+- craigsmith, [S17-28 Large explosion with debris](https://freesound.org/people/craigsmith/sounds/674899/) and [G33-18-Explosion with Debris](https://freesound.org/people/craigsmith/sounds/438524/), for the blast body and answering impacts.
+- morganpurkis, [Explosion](https://freesound.org/people/morganpurkis/sounds/397691/), for the close impact edge.
+- Wakerone, [Cinematic Trailer Hit Explosion](https://freesound.org/people/Wakerone/sounds/513110/), for the short, low pressure wave.
+
+### Dragon fire jet
+
+The dragon keeps the previous animal-call performances and fabric wing beats. The new fire begins with a hard ignition at about 0.35 seconds. Flame gun and flame wind recordings carry the jet until about 3.9 seconds. Three uneven surges and close burning wood give it movement. The pressurized jet cuts off at the end of the pass, leaving a brief scatter of embers.
+
+| Layer | Recording and creator | Change in the render | Preview filename |
+| --- | --- | --- | --- |
+| Wingbeats | [Huge wing flaps for bird, dragon, dinosaur. by 2create](https://freesound.org/people/2create/sounds/670509/) | Six slowed sections with panning | 670509_621042-hq.mp3 |
+| Scream | [Piglet_Squeal_01.flac by wwstudioswastaken](https://freesound.org/people/wwstudioswastaken/sounds/618483/) | Trim and falling playback rate | 618483_13582756-hq.mp3 |
+| Scream body | [Pig - Scream 1 - 96kHz.wav by JarredGibb](https://freesound.org/people/JarredGibb/sounds/233155/) | Trim and lower pitch under the scream | 233155_4056007-hq.mp3 |
+| Guttural roar | [Tiger Roar by lauramellis](https://freesound.org/people/lauramellis/sounds/263115/) | Trim and lower pitch under the snarl | 263115_672090-hq.mp3 |
+| Snarl | [Dragon: Snarl, Roar + Attack by Breviceps](https://freesound.org/people/Breviceps/sounds/466830/) | Two edits cross into the flame | 466830_9159316-hq.mp3 |
+| Ignition | [Whoosh.wav by kingsrow](https://freesound.org/people/kingsrow/sounds/181577/) | Short, reshaped ignition transient | 181577_1857065-hq.mp3 |
+| Ignition and surges | [fire-whoosh.wav by hnhnh](https://freesound.org/people/hnhnh/sounds/244926/) | Trim and pitch shaping at ignition and during two pressure surges | 244926_3983630-hq.mp3 |
+| Main jet and cutoff | [10_Flame gun.wav by 16FThumaF](https://freesound.org/people/16FThumaF/sounds/499028/) | A continuous jet with shaped pressure, plus a separate release | 499028_10791958-hq.mp3 |
+| Pressure body | [flamewind.wav by scarbelly25](https://freesound.org/people/scarbelly25/sounds/33943/) | Full ignition cut and a lower-pressure layer | 33943_298165-hq.mp3 |
+| Burning texture | [R24-12-Fire Burning.wav by craigsmith](https://freesound.org/people/craigsmith/sounds/483317/) | Two staggered cuts of recorded fire crackling | 483317_2524442-hq.mp3 |
+
+Each source page lists [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).

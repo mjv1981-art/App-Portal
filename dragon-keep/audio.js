@@ -332,7 +332,43 @@ const battleAudio = (() => {
   const voices = new Set();
   let jet;
 
+  // Use the reviewed stereo mixes as complete performances. The original
+  // procedural effects are a fallback if a download is unavailable.
+  const recordings = new Map();
+  let recordedCast = false;
+  let performanceVoice;
+
+  async function loadRecording(key, file) {
+    try {
+      const response = await fetch(`assets/audio/support-${file}.wav`);
+      if (!response.ok) return;
+      const buffer = await context.decodeAudioData(await response.arrayBuffer());
+      recordings.set(key, buffer);
+    } catch {
+      // Offline and local-file runs can still use the synthesized sounds.
+    }
+  }
+
+  function playRecording(key, offset) {
+    const source = context.createBufferSource();
+    source.buffer = recordings.get(key);
+    source.connect(effectsGain);
+    voices.add(source);
+    performanceVoice = source;
+    source.onended = () => {
+      voices.delete(source);
+      if (performanceVoice === source) performanceVoice = null;
+    };
+    source.start(context.currentTime, offset);
+  }
+
   function prepareSupport() {
+    if (/^https?:$/.test(location.protocol)) {
+      void loadRecording('cry', 'dragon');
+      void loadRecording('dive', 'firestorm');
+      void loadRecording('charge', 'armageddon-pressure');
+      void loadRecording('discharge', 'armageddon-fracture');
+    }
     function cache(key, samples) {
       const buffer = context.createBuffer(1, samples.length, 44100);
       buffer.getChannelData(0).set(samples);
@@ -348,7 +384,21 @@ const battleAudio = (() => {
   }
 
   function support(cue, x, { hit = 0, offset = 0 } = {}) {
+    // Select one sound path for the entire cast. A late download must not
+    // layer a second explosion or a second roar over an active performance.
+    const opening = cue === 'cry' || cue === 'charge' || (cue === 'dive' && hit === 0);
+    if (opening) {
+      recordedCast = recordings.has(cue) && (cue !== 'charge' || recordings.has('discharge'));
+    }
     if (!context || suspended || document.hidden || phase !== 'battle' || preferences.muted || !preferences.effects) return;
+    if (recordedCast) {
+      if (opening || cue === 'discharge') playRecording(cue, offset);
+      // After a pause or mute, the existing combat events give the position
+      // in the sweep. Skip the already heard opening on resume.
+      else if (!performanceVoice && cue === 'fire') playRecording('cry', .35 + offset);
+      else if (!performanceVoice && cue === 'dive') playRecording('dive', .43 * hit + offset);
+      return;
+    }
     const now = context.currentTime;
     const position = Math.max(-.78, Math.min(.78, (x - 540) / 610));
     if (cue === 'fire' && jet) {
@@ -382,6 +432,7 @@ const battleAudio = (() => {
   function stopCues() {
     for (const source of voices) source.stop();
     voices.clear();
+    performanceVoice = null;
     jet = null;
     for (const player of channels.values()) {
       player.pause();
