@@ -25,3 +25,5 @@ Offline Chrome played all 13 generated and designed audio files from the normal 
 ## Vulcan firing tiers
 
 The three Vulcan WAVs are original sound design at 44.1 kHz, 16-bit stereo. Each uses a low pressure wave, a short muzzle crack, and quiet stereo reflections. Mk I has a single report, Mk II layers the two barrel reports across the stereo field, and Mk III adds a stronger low-end hit and uses one cue for each shot in the automatic burst. The game triggers the corresponding sample from the same firing event as the muzzle flash. Browser playback of all three cues and mute were verified from the local entry point.
+
+The current Mk III Vulcan uses a seamless 44.1 kHz stereo loop synthesized in Web Audio. It runs across consecutive firing cycles and releases when firing ends or the battle pauses. Mk I and Mk II still use separate reports. The rocket launch sample gain is now 0.60 (previously 0.25).

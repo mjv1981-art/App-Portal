@@ -8,8 +8,8 @@
   const local = location.protocol === 'file:';
   const voices = new Map();
   const sampleGains = {
-    shot:.27, 'shot-twin':.38, 'shot-auto':.45,
-    rocket:.25, freeze:.25, laser:.43,
+    shot:.27, 'shot-twin':.38,
+    rocket:.60, freeze:.25, laser:.43,
     orbital:.27, 'orbital-impact':.72, storm:.28, 'storm-strike':.51,
     rift:.35, 'rift-pulse':.26, 'rift-collapse':.68
   };
@@ -63,7 +63,7 @@
   function fallback(name) {
     const fallbackNames = {
       'boss-death':'orbital', victory:'upgrade', 'orbital-impact':'orbital',
-      'shot-twin':'shotTwin', 'shot-auto':'shotAuto',
+      'shot-twin':'shotTwin',
       'storm-strike':'storm', 'rift-pulse':'rift', 'rift-collapse':'rift'
     };
     patterns[fallbackNames[name] || name]?.();
@@ -95,7 +95,6 @@
   const patterns={
     shot(){osc(150,58,.12,.14);noise(.064,.14,3800)},
     shotTwin(){osc(170,49,.14,.19);noise(.068,.18,4000,0,-.35);noise(.067,.14,3200,.004,.35)},
-    shotAuto(){osc(132,47,.115,.22);noise(.072,.19,3600)},
     rocket(){osc(180,60,.28,.12,'sawtooth',0,.18);noise(.22,.08,1800,0,.18)},
     freeze(){osc(1450,440,.25,.08,'sine',0,-.2);osc(2200,1100,.16,.036,'triangle',.04,.2)},
     laser(){osc(2580,420,.1,.20,'sine',0,-.12);osc(1390,150,.13,.12,'sine',.005,.12)},
@@ -108,6 +107,59 @@
     wave(){osc(190,470,.42,.09,'sawtooth');osc(380,760,.28,.05,'triangle',.16)},
     hit(){noise(.09,.07,1100);osc(130,48,.16,.06,'sine')}
   };
+  let vulcanLoop, vulcanVoice;
+  function makeVulcanLoop() {
+    const rate = 44100, interval = 2800, shots = 16;
+    const buffer = context.createBuffer(2, interval * shots, rate);
+    const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
+    for (let shot = 0; shot < shots; shot++) {
+      let gas = 0, phase = 0;
+      const spread = shot % 2 ? .82 : 1;
+      for (let i = 0; i < 4450; i++) {
+        const t = i / rate;
+        const crack = Math.random() * 2 - 1;
+        gas += (crack - gas) * .17;
+        phase += (72 + 85 * Math.exp(-t * 52)) * 2 * Math.PI / rate;
+        const attack = Math.min(1, t * 1050);
+        const pressure = Math.sin(phase) * Math.exp(-t * 32);
+        const muzzle = gas * Math.exp(-t * 38) + crack * .27 * Math.exp(-t * 165);
+        const signal = (pressure * .52 + muzzle * .7) * attack;
+        const frame = (shot * interval + i) % buffer.length;
+        left[frame] += signal * spread;
+        right[frame] += signal * (1.82 - spread);
+      }
+    }
+    return buffer;
+  }
+  function setVulcan(active, pan = 0) {
+    if (!active || muted || document.hidden) {
+      if (!vulcanVoice) return;
+      const {source, gain} = vulcanVoice;
+      gain.gain.setTargetAtTime(0, now(), .022);
+      source.stop(now() + .11);
+      vulcanVoice = null;
+      return;
+    }
+    ready();
+    if (!vulcanVoice) {
+      vulcanLoop ??= makeVulcanLoop();
+      const source = context.createBufferSource();
+      const gain = context.createGain(), stereo = context.createStereoPanner();
+      source.buffer = vulcanLoop;
+      source.loop = true;
+      gain.gain.value = 0;
+      stereo.pan.value = pan;
+      source.connect(gain).connect(stereo).connect(master);
+      gain.gain.setTargetAtTime(.23, now(), .019);
+      source.start();
+      vulcanVoice = {source, gain, stereo};
+    } else {
+      vulcanVoice.stereo.pan.setTargetAtTime(pan, now(), .06);
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) setVulcan(false);
+  });
   function unlock() {
     ready();
     if (local && !voices.size) {
@@ -122,10 +174,14 @@
       else if (Object.hasOwn(sampleGains, name)) void sample(name, sampleGains[name], pan);
       else patterns[name]?.();
     },
+    setVulcan,
     setMuted(value) {
       muted = !!value;
       if (master) master.gain.setTargetAtTime(muted ? 0 : .58, now(), .02);
-      if (muted) for (const pool of voices.values()) for (const voice of pool) voice.pause();
+      if (muted) {
+        setVulcan(false);
+        for (const pool of voices.values()) for (const voice of pool) voice.pause();
+      }
     },
     unlock
   };

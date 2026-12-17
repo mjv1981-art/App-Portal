@@ -525,9 +525,11 @@ function volley(pad,target,barrels,damage,level) {
   aimTower(pad,target);
   if(prefs.sound) {
     const rocket=pad.tower.index===1;
-    const cue=rocket?'rocket':['shot','shot-twin','shot-auto'][level-1];
-    const pan=pad.x/W-.5+(rocket||barrels.length===2?0:barrels[0]*.08);
-    globalThis.bastionAudio?.play(cue,pan);
+    if(!rocket&&level===3) pad.tower.lastVulcanShot=mission.time;
+    else {
+      const pan=pad.x/W-.5+(rocket||barrels.length===2?0:barrels[0]*.08);
+      globalThis.bastionAudio?.play(rocket?'rocket':level===2?'shot-twin':'shot',pan);
+    }
   }
   for(const barrel of barrels) fireBarrel(pad,target,barrel,damage,level);
 }
@@ -1063,6 +1065,18 @@ function render() {
   }
   ctx.restore();
 }
+function mixVulcans() {
+  let count=0, pan=0;
+  if(prefs.sound&&interactable()&&mission.active) {
+    for(const {tower,x} of mission.pads) {
+      if(tower?.lastVulcanShot>mission.time-.20) {
+        count++;
+        pan+=x/W-.5;
+      }
+    }
+  }
+  globalThis.bastionAudio?.setVulcan(count>0, count?pan/count:0);
+}
 let uiTime=0;
 function frame(now) {
   size();
@@ -1082,6 +1096,7 @@ function frame(now) {
       }
     } else accumulator=0;
   }
+  mixVulcans();
   if(now>uiTime){updateUI();uiTime=now+120;}
   render();
   requestAnimationFrame(frame);
