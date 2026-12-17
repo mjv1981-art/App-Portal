@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#081317">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<title>Neon Bastion</title>
+</head>
+<body>
+<main id="game">
+  <canvas id="field" aria-label="Battlefield"></canvas>
+  <header id="hud" hidden>
+    <div class="readout"><small>REACTOR</small><strong id="integrity">20 / 20</strong><i id="health"></i></div>
+    <div class="readout salvage"><small>SALVAGE</small><strong id="credits">◆ 400</strong></div>
+    <div class="readout"><small>WAVE <span id="wave">0 / 8</span></small><strong id="phase"></strong></div>
+    <div class="utility"><button id="speed" aria-label="Toggle time acceleration">1×</button><button id="pause" aria-label="Pause">Ⅱ</button></div>
+  </header>
+  <div id="pads" hidden></div>
+  <div id="notice" role="status"></div>
+  <aside id="inspect" aria-labelledby="towerName" hidden>
+    <h3 id="towerName"></h3><p id="towerHelp"></p>
+    <div class="inspect-actions"><button id="upgrade"></button><button id="sell"></button></div>
+  </aside>
+  <dialog id="sale" aria-labelledby="saleTitle">
+    <h2 id="saleTitle"></h2><p id="saleValue"></p>
+    <div class="inspect-actions"><button id="saleCancel" autofocus>Keep tower</button><button id="saleConfirm">Confirm sale</button></div>
+  </dialog>
+  <footer id="dock" hidden>
+    <div id="build" class="rack" aria-label="Build towers"></div>
+    <button id="advance">Launch wave <b>↵</b></button>
+    <div id="command" class="rack" aria-label="Superweapons"></div>
+  </footer>
+  <section id="title" class="veil">
+    <div class="title-copy">
+      <p class="eyebrow">REACTOR DEFENSE</p>
+      <h1>NEON<br><em>BASTION</em></h1>
+      <p>Defend three reactors against the swarm.</p>
+      <button id="deploy" class="primary">Campaign <span>↗</span></button>
+      <button id="titleSettings" class="quiet">Settings</button>
+    </div>
+  </section>
+  <section id="campaign" class="veil" hidden>
+    <div class="campaign-copy">
+      <div class="campaign-heading"><button id="campaignBack" class="quiet">Back</button><h2>Campaign</h2></div>
+      <div id="rankPicker" role="group" aria-label="Difficulty"></div>
+      <p id="rankDetail"></p>
+      <div id="sectorPicker" role="group" aria-label="Missions"></div>
+      <button id="launchSector" class="primary"></button>
+    </div>
+  </section>
+  <div id="victory-banner" role="status" hidden>Reactor secured</div>
+  <section id="modal" class="veil" hidden>
+    <div class="panel">
+      <p class="eyebrow" id="modalLabel"></p><h2 id="modalTitle"></h2>
+      <p id="modalInfo"></p>
+      <div id="settings">
+        <button id="sound">Audio on</button><button id="motion">Shake on</button><button id="full">Fullscreen</button>
+        <details><summary>Controls</summary><p>Build with 1–4, then select a pad. Select a tower to upgrade or sell it. Q / W / E arm superweapons. Click or tap the battlefield to fire. Enter launches waves. Esc cancels or pauses.</p></details>
+      </div>
+      <button id="continue" class="primary">Resume</button>
+      <button id="backToCampaign" class="quiet">Campaign</button>
+      <button id="restart" class="quiet">Restart mission</button>
+    </div>
+  </section>
+  <section id="rotate" class="veil" hidden><div class="panel"><h2>Rotate to landscape</h2><p>The mission will resume when you rotate back.</p></div></section>
+</main>
+<script src="vendor/matter-0.20.0.min.js"></script>
+<script src="combat-effects.js"></script>
+<script src="campaign.js"></script>
+<script src="audio.js"></script>
+<script src="superweapon-art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
