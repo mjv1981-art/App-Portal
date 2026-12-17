@@ -8,7 +8,8 @@
   const local = location.protocol === 'file:';
   const voices = new Map();
   const sampleGains = {
-    shot:.16, rocket:.25, freeze:.25, laser:.43,
+    shot:.27, 'shot-twin':.38, 'shot-auto':.45,
+    rocket:.25, freeze:.25, laser:.43,
     orbital:.27, 'orbital-impact':.72, storm:.28, 'storm-strike':.51,
     rift:.35, 'rift-pulse':.26, 'rift-collapse':.68
   };
@@ -62,6 +63,7 @@
   function fallback(name) {
     const fallbackNames = {
       'boss-death':'orbital', victory:'upgrade', 'orbital-impact':'orbital',
+      'shot-twin':'shotTwin', 'shot-auto':'shotAuto',
       'storm-strike':'storm', 'rift-pulse':'rift', 'rift-collapse':'rift'
     };
     patterns[fallbackNames[name] || name]?.();
@@ -91,7 +93,9 @@
     }
   }
   const patterns={
-    shot(){osc(660,250,.075,.055,'square',0,-.12);noise(.045,.03,3400,0,-.12)},
+    shot(){osc(150,58,.12,.14);noise(.064,.14,3800)},
+    shotTwin(){osc(170,49,.14,.19);noise(.068,.18,4000,0,-.35);noise(.067,.14,3200,.004,.35)},
+    shotAuto(){osc(132,47,.115,.22);noise(.072,.19,3600)},
     rocket(){osc(180,60,.28,.12,'sawtooth',0,.18);noise(.22,.08,1800,0,.18)},
     freeze(){osc(1450,440,.25,.08,'sine',0,-.2);osc(2200,1100,.16,.036,'triangle',.04,.2)},
     laser(){osc(2580,420,.1,.20,'sine',0,-.12);osc(1390,150,.13,.12,'sine',.005,.12)},

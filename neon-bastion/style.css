@@ -9,16 +9,51 @@
 .action[aria-pressed=true]{box-shadow:0 0 16px color-mix(in srgb,var(--accent),transparent 62%)}
 .action:disabled{opacity:.91}
 
-#campaign {background:linear-gradient(90deg,#071116f5,#071116d9 47%,#07111624 83%);overflow:auto}
-.campaign-copy {margin:0 max(18px,env(safe-area-inset-left),7vw);padding:10px 0;width:min(550px,85vw)}
-.campaign-heading {display:flex;align-items:center;gap:15px}
-.campaign-heading h2 {font-size:clamp(25px,4vw,50px);margin:0;line-height:1}
-#rankPicker,#sectorPicker {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-#rankDetail {margin:5px 0 10px;color:#c5dedf;min-height:1.2em}
-#sectorPicker button {min-height:74px;text-align:left;padding:7px 8px;border-top:2px solid var(--sector)}
-#sectorPicker strong,#sectorPicker small {display:block}
-#sectorPicker small {margin-top:3px;color:#c6d9de}
-#launchSector {margin-top:10px}
+#campaign {
+  background:radial-gradient(ellipse at 48% 46%,#091d2599,#060e15eb 84%);
+  overflow:auto;
+}
+.campaign-copy {
+  width:min(1050px,100%);
+  margin:auto;
+  padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
+    max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+}
+.campaign-heading {display:flex;align-items:center;gap:clamp(12px,3vw,32px);margin-bottom:clamp(9px,2.4vh,20px)}
+.campaign-heading h2 {font-size:clamp(25px,5vw,58px);margin:0;line-height:1;letter-spacing:-.04em}
+.menu-button {display:inline-flex;align-items:center;justify-content:center;gap:11px;padding:0 14px;font-weight:750;white-space:nowrap}
+.menu-button svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.menu-button.primary {background:linear-gradient(135deg,#c3ffeb,#79decf);box-shadow:0 0 22px #6ce8cd24;color:#09251f}
+#campaignBack {margin:0;background:#10232edb}
+#sectorPicker {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1.25vw,14px)}
+#sectorPicker button {
+  position:relative;isolation:isolate;overflow:hidden;height:clamp(103px,38vh,310px);padding:0;
+  text-align:left;background:#10252c;border:1px solid #557681;border-bottom:3px solid var(--sector);
+}
+#sectorPicker img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;object-position:50% 26%}
+#sectorPicker button::after {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(0deg,#061017 2%,#061017bf 22%,#06101700 65%);
+}
+#sectorPicker button:disabled {filter:none;border-bottom-color:#57717f;color:var(--ink)}
+#sectorPicker button:disabled img {filter:saturate(.55) brightness(.67)}
+#sectorPicker button[aria-pressed=true] {border-color:var(--sector);box-shadow:0 0 22px color-mix(in srgb,var(--sector),transparent 75%)}
+.sector-caption {position:absolute;bottom:0;left:0;right:0;padding:clamp(8px,1.4vw,16px)}
+.sector-caption strong {display:block;font-size:clamp(13px,2.25vw,28px);line-height:1.04;text-shadow:0 2px 6px #000}
+.sector-caption small {display:flex;align-items:center;gap:4px;margin-top:5px;color:#d5edf0;font-size:clamp(10px,1.2vw,13px)}
+.sector-caption svg {display:none;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2}
+#sectorPicker button:disabled .sector-caption svg {display:block}
+.campaign-controls {display:grid;grid-template-columns:minmax(0,1fr) minmax(232px,auto);gap:7px 12px;margin-top:clamp(9px,2vh,16px)}
+#rankPicker {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#rankPicker button {display:flex;align-items:center;justify-content:center;gap:6px;padding:0 4px;font-size:clamp(10px,1.6vw,14px);font-weight:700;background:#10232eeb}
+#rankPicker button svg {width:21px;height:21px;fill:#8cb0b9;flex:none}
+#rankPicker button[aria-pressed=true] {color:#eafff8;background:#214b52;border-color:#8af5dd}
+#rankPicker button[aria-pressed=true] svg {fill:#bcffe9}
+#rankDetail {grid-column:1/-1;margin:0;color:#c5dedf;font-size:clamp(10px,1.4vw,14px)}
+@media(max-width:570px) {
+  .campaign-controls {grid-template-columns:minmax(0,1fr)}
+  #launchSector {grid-row:3;justify-self:start}
+}
 .inspect-actions {display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #inspect .inspect-actions button {margin:0;padding:0 4px}
 #inspect #sell,#saleConfirm {color:#ffb4a1;border-color:#934b42;background:#2d1b20}
@@ -27,7 +62,7 @@
 #sale h2 {font-size:20px;margin:0}
 #sale p {color:var(--muted)}
 #sale::backdrop {background:#081219aa}
-@media(max-height:420px){.campaign-copy{margin-left:max(12px,env(safe-area-inset-left),4vw)}#sectorPicker button{min-height:62px}}
+
 
 #victory-banner {
   position:absolute; z-index:3; left:50%; top:22%; transform:translateX(-50%);

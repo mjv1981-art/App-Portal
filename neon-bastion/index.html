@@ -39,17 +39,31 @@
       <p class="eyebrow">REACTOR DEFENSE</p>
       <h1>NEON<br><em>BASTION</em></h1>
       <p>Defend three reactors against the swarm.</p>
-      <button id="deploy" class="primary">Campaign <span>↗</span></button>
+      <button id="deploy" class="primary menu-button">
+        Campaign
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+      </button>
       <button id="titleSettings" class="quiet">Settings</button>
     </div>
   </section>
   <section id="campaign" class="veil" hidden>
     <div class="campaign-copy">
-      <div class="campaign-heading"><button id="campaignBack" class="quiet">Back</button><h2>Campaign</h2></div>
-      <div id="rankPicker" role="group" aria-label="Difficulty"></div>
-      <p id="rankDetail"></p>
+      <div class="campaign-heading">
+        <button id="campaignBack" class="quiet menu-button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6"/></svg>
+          Back
+        </button>
+        <h2>Campaign</h2>
+      </div>
       <div id="sectorPicker" role="group" aria-label="Missions"></div>
-      <button id="launchSector" class="primary"></button>
+      <div class="campaign-controls">
+        <div id="rankPicker" role="group" aria-label="Difficulty"></div>
+        <button id="launchSector" class="primary menu-button">
+          <span id="launchLabel"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+        </button>
+        <p id="rankDetail"></p>
+      </div>
     </div>
   </section>
   <div id="victory-banner" role="status" hidden>Reactor secured</div>

@@ -226,9 +226,15 @@ $('saleConfirm').onclick=()=>{
 };
 $('sale').onclose=()=>{pendingSale=null;updateUI();};
 
+const rankInsignia=[
+  '<path d="m5 14 7-6 7 6v3l-7-6-7 6z"/>',
+  '<path d="m5 11 7-6 7 6v3l-7-6-7 6zm0 6 7-6 7 6v3l-7-6-7 6z"/>',
+  '<path d="m12 4 2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8z"/>'
+];
+const campaignScenes=['helix-yard','ashline-junction','signal-citadel'];
 const rankButtons=ranks.map(({name},index)=>{
   const button=document.createElement('button');
-  button.textContent=name;
+  button.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${rankInsignia[index]}</svg>${name}`;
   button.onclick=()=>{rankIndex=index;updateCampaign();};
   $('rankPicker').append(button);
   return button;
@@ -237,7 +243,10 @@ const sectorButtons=sectors.map(({name,accent,detail},index)=>{
   const button=document.createElement('button');
   button.style.setProperty('--sector',accent);
   button.title=detail;
-  button.innerHTML=`<strong>${name}</strong><small></small>`;
+  button.innerHTML=`<img src="assets/campaign-${campaignScenes[index]}.webp" alt="" width="512" height="480">
+    <span class="sector-caption"><strong>${name}</strong><small>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z"/></svg>
+      <span></span></small></span>`;
   button.onclick=()=>{sectorIndex=index;updateCampaign();};
   $('sectorPicker').append(button);
   return button;
@@ -247,13 +256,17 @@ function updateCampaign() {
   sectorButtons.forEach((button,i)=>{
     button.disabled=!unlocked(i);
     button.setAttribute('aria-pressed',i===sectorIndex);
-    button.querySelector('small').textContent=button.disabled?'Locked':records[i]?.[rankIndex]?'Cleared':(sectors[i].waves||helixWaves).length+' waves';
+    button.querySelector('small span').textContent=button.disabled?'Locked':records[i]?.[rankIndex]?'Cleared':(sectors[i].waves||helixWaves).length+' waves';
   });
   setText('rankDetail',ranks[rankIndex].detail+' · '+sectors[sectorIndex].detail);
-  setText('launchSector','Deploy to '+sectors[sectorIndex].name);
+  setText('launchLabel','Deploy to '+sectors[sectorIndex].name);
 }
 function openCampaign() {
   paused=false; updateCampaign(); setStage('campaign'); sectorButtons[sectorIndex].focus();
+}
+function closeCampaign() {
+  setStage('title');
+  $('deploy').focus();
 }
 function setStage(next) {
   stage=next; updateUI();
@@ -357,7 +370,7 @@ function layoutPads() {
 
 $('deploy').onclick=openCampaign;
 $('launchSector').onclick=deploy;
-$('campaignBack').onclick=()=>{setStage('title');$('deploy').focus();};
+$('campaignBack').onclick=closeCampaign;
 $('backToCampaign').onclick=openCampaign;
 $('advance').onclick=launch;
 $('speed').onclick=()=>{mission.speed=mission.speed===1?2:1;updateUI();};
@@ -396,6 +409,7 @@ document.addEventListener('keydown',event=>{
   }
   const key=event.key.toLowerCase();
   if (key==='escape') {
+    if(stage==='campaign'&&!paused) {closeCampaign();return;}
     if (selected||inspecting>=0) {selected=null;inspecting=-1;tip('');}
     else if(stage==='play'||stage==='finale'||paused) paused=!paused;
     updateUI();return;
@@ -509,7 +523,12 @@ function fireBarrel(pad,target,barrel,damage,level) {
 }
 function volley(pad,target,barrels,damage,level) {
   aimTower(pad,target);
-  if(prefs.sound) globalThis.bastionAudio?.play(pad.tower.index===1?'rocket':'shot',pad.x/W-.5);
+  if(prefs.sound) {
+    const rocket=pad.tower.index===1;
+    const cue=rocket?'rocket':['shot','shot-twin','shot-auto'][level-1];
+    const pan=pad.x/W-.5+(rocket||barrels.length===2?0:barrels[0]*.08);
+    globalThis.bastionAudio?.play(cue,pan);
+  }
   for(const barrel of barrels) fireBarrel(pad,target,barrel,damage,level);
 }
 function fire(pad,target) {

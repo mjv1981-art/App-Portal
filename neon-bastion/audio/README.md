@@ -4,9 +4,9 @@
 
 Stable Audio 3 Space: https://huggingface.co/spaces/stabilityai/stable-audio-3
 
-The seven tower and superweapon sounds were generated with the locally cached `cvssp/audioldm-s-full-v2` model after the free Space ZeroGPU quota ran out. They were output at 16 kHz mono, then converted to 44.1 kHz stereo PCM and normalized with approximately 2.6 dB peak headroom. The generation prompts and seeds are listed below. The local model is for noncommercial evaluation, see the [AudioLDM model card](https://huggingface.co/cvssp/audioldm-s-full-v2).
+The first seven tower and superweapon sounds were generated with the locally cached `cvssp/audioldm-s-full-v2` model after the free Space ZeroGPU quota ran out. They were output at 16 kHz mono, then converted to 44.1 kHz stereo PCM and normalized with approximately 2.6 dB peak headroom. The generation prompts and seeds are listed below. The local model is for noncommercial evaluation, see `audio-lab/README.md`.
 
-## AudioLDM prompts
+## Original AudioLDM prompts
 
 - **Tower burst** (`td-shot.wav`, seed 1701, 1 s). Short energetic sci-fi turret burst, tight metallic staccato energy weapon, crisp transient and fast close decay, no music, isolated game effect.
 - **Rocket fire** (`td-rocket.wav`, seed 1702, 1.2 s). Futuristic rocket launcher ignition, deep mechanical launch thump with rushing rocket flame whoosh, no explosion, isolated game effect.
@@ -21,3 +21,7 @@ The seven tower and superweapon sounds were generated with the locally cached `c
 The current laser is a newly synthesized 205 ms shot with a fast tonal attack, steep frequency drop and short stereo reflections. The current Orbital Strike, Thunderstorm and Rift activation files mix the prior AudioLDM textures with new stereo layers. Their impact sounds are separate files triggered by the actual combat events. Orbital impact combines a descending bass hit and a debris tail, Lightning uses staggered stereo cracks and low thunder, and Rift alternates short gravity pulses with a separate collapse. All eight redesigned files were mastered as 16-bit PCM at 44.1 kHz with distinct left and right signals. Music and victory cues are unchanged.
 
 Offline Chrome played all 13 generated and designed audio files from the normal local launch. Muting stopped local playback. The eight redesigned WAVs passed channel and peak checks. Physical-device listening and speaker translation have not been verified.
+
+## Vulcan firing tiers
+
+The three Vulcan WAVs are original sound design at 44.1 kHz, 16-bit stereo. Each uses a low pressure wave, a short muzzle crack, and quiet stereo reflections. Mk I has a single report, Mk II layers the two barrel reports across the stereo field, and Mk III adds a stronger low-end hit and uses one cue for each shot in the automatic burst. The game triggers the corresponding sample from the same firing event as the muzzle flash. Browser playback of all three cues and mute were verified from the local entry point.
