@@ -1,0 +1,1 @@
+Keep the 1280×720 world and existing wave balance. Touch builds select the placed tower immediately for upgrades. Request fullscreen on Initialize and pause on portrait or backgrounding. Browsers control fullscreen and orientation support.

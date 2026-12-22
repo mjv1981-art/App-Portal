@@ -1,0 +1,1 @@
+Nexus Defense is a standalone Canvas game in App-Portal/nexus-defense. GitHub Pages deploys main from the repository root. Portal entry 25 uses local images, QR and a five-second video captured from a staged wave. No build or runtime dependencies.

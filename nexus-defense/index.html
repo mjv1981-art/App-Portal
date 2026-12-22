@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEXUS DEFENSE</title>
+<meta name="claude:search" content="A futuristic neon tower defense game played on a glowing circuit-grid map. You build and upgrade four tower classes - Vulcan autocannons, homing Missile pods, Cryo slow-fields and ramping Lasers - along a winding conduit to stop 30 waves of drones, runners, walkers, tanks and Hive Lord bosses before they reach your Nexus Core. Three screen-shaking super weapons - Orbital Strike, Thunderstorm and Singularity - clear the map when defenses are overwhelmed. Dark sci-fi cyan-and-magenta visuals with slow-motion impacts, similar to Bloons TD or Defense Grid.">
+<style>
+  :root{
+    --cyan:#4df3ff; --cyan-dim:#1b6c78; --mag:#ff3df0; --amber:#ffc24d;
+    --red:#ff4d5e; --green:#6dff9e; --violet:#b36dff;
+    --panel:#0b1220; --panel2:#101b2e; --line:#1d3350;
+    --txt:#cfe6ff; --txt-dim:#6f8bad;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#03060d;overflow:hidden;
+    font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;color:var(--txt);
+    -webkit-font-smoothing:antialiased;user-select:none}
+  #fit{position:absolute;inset:0}
+  #stage{position:absolute;inset:0;display:flex;background:#050a14;
+    box-shadow:0 0 80px rgba(77,243,255,.08) inset}
+  /* board column: wave strip on top, board, settings strip underneath */
+  #mid{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column}
+  #play{flex:1 1 auto;min-width:0;min-height:0;position:relative;overflow:hidden}
+  canvas{display:block;width:100%;height:100%;cursor:crosshair}
+
+  /* ---------- top strip: wave state ---------- */
+  #topbar{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:7px 12px;
+    background:linear-gradient(180deg,#0a1322,#070d18);border-bottom:1px solid var(--line);
+    min-height:50px;flex-wrap:wrap}
+  .tb{display:flex;align-items:center;gap:7px;white-space:nowrap}
+  .tb .lbl{font-size:8px;letter-spacing:2px;color:var(--txt-dim)}
+  .tb .val{font-size:15px;line-height:1;font-weight:700}
+  #coreWrap{min-width:132px}
+  .bar{height:7px;width:100px;background:#0a1626;border:1px solid var(--line);
+    border-radius:4px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .2s}
+  .vr{width:1px;align-self:stretch;background:var(--line);flex:none}
+  /* incoming: inline chips, no vertical list -- the strip is wide, not tall */
+  #preview{flex:1 1 220px;min-width:150px;display:flex;align-items:center;gap:6px;
+    flex-wrap:wrap;font-size:9px}
+  .pvhdr{font-size:8px;letter-spacing:2px;color:var(--cyan);flex:none}
+  .pvrow{display:inline-flex;align-items:center;gap:4px;background:var(--panel);
+    border:1px solid var(--line);border-radius:3px;padding:2px 6px;line-height:1.5}
+  .pvrow i{width:7px;height:7px;border-radius:2px;flex:none}
+  .pvrow b{color:var(--txt-dim);font-weight:600}
+  .pvrow em{font-style:normal;font-size:7px;letter-spacing:1px;color:#0a1322;background:var(--amber);
+    padding:0 3px;border-radius:2px}
+  #waveGo{flex:0 0 auto;display:flex;gap:6px;align-items:center}
+  #waveGo button{flex:none}
+  #waveBtn{min-width:190px}
+
+  /* ---------- bottom strip: settings ---------- */
+  #botbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 12px;
+    background:linear-gradient(0deg,#0a1322,#070d18);border-top:1px solid var(--line);
+    min-height:38px;flex-wrap:wrap}
+  #botbar .grp{display:flex;gap:5px;flex:none}
+  #botbar button{flex:none;font-size:8.5px;padding:5px 9px}
+  .foot{flex:1 1 auto;text-align:right;font-size:8px;color:#3f5a7a;
+    line-height:1.7;letter-spacing:.6px;min-width:150px}
+
+  /* ---------- sidebar: credits + actions only ---------- */
+  #hud{width:300px;flex:0 0 300px;height:100%;overflow-y:auto;
+    background:linear-gradient(180deg,#0a1322,#070d18);
+    border-left:1px solid var(--line);display:flex;flex-direction:column;padding:12px;gap:10px}
+  .brand{font-size:17px;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 14px rgba(77,243,255,.6);font-weight:700}
+  .brand small{display:block;font-size:9px;letter-spacing:4px;color:var(--txt-dim);text-shadow:none;margin-top:2px}
+  .stat{background:var(--panel);border:1px solid var(--line);padding:6px 10px;border-radius:3px}
+  .stat b{display:block;font-size:22px;line-height:1.15}
+  .stat span{font-size:8px;letter-spacing:2px;color:var(--txt-dim)}
+  .hdr{font-size:9px;letter-spacing:3px;color:var(--txt-dim);margin:2px 0 -2px;
+    border-bottom:1px solid var(--line);padding-bottom:4px}
+  .towers{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:7px;cursor:pointer;
+    position:relative;transition:.12s;overflow:hidden}
+  .card:hover{border-color:var(--cyan);background:var(--panel2);transform:translateY(-1px)}
+  .card.sel{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan),0 0 18px rgba(77,243,255,.3) inset}
+  .card.poor{opacity:.38;cursor:not-allowed}
+  .card .nm{font-size:10.5px;letter-spacing:1px;font-weight:700}
+  .card .ds{font-size:8.5px;color:var(--txt-dim);margin-top:2px;line-height:1.35;height:23px}
+  .card .cs{font-size:11px;color:var(--amber);margin-top:3px}
+  .card .sw{position:absolute;right:6px;top:6px;width:11px;height:11px;border-radius:2px}
+  .supers{display:flex;flex-direction:column;gap:6px}
+  .sup{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:4px;
+    padding:7px 9px;cursor:pointer;overflow:hidden;transition:.12s}
+  .sup:hover{border-color:var(--mag)}
+  .sup.ready{border-color:rgba(255,61,240,.55);box-shadow:0 0 16px rgba(255,61,240,.14) inset}
+  .sup.armed{border-color:var(--mag);box-shadow:0 0 0 1px var(--mag),0 0 22px rgba(255,61,240,.35)}
+  .sup.cool{opacity:.5;cursor:not-allowed}
+  .sup .cd{position:absolute;left:0;top:0;bottom:0;background:rgba(255,61,240,.13);width:0%}
+  .sup .row{position:relative;display:flex;justify-content:space-between;align-items:center}
+  .sup .nm{font-size:11px;letter-spacing:1.5px;font-weight:700}
+  .sup .key{font-size:8px;color:var(--txt-dim);border:1px solid var(--line);padding:1px 4px;border-radius:2px}
+  .sup .ds{position:relative;font-size:8.5px;color:var(--txt-dim);margin-top:3px}
+  /* fixed height: the panel must not resize as the selection changes, or the
+     buttons below it jump out from under the cursor mid-click */
+  #inspect{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px;
+    height:202px;font-size:9.5px;line-height:1.6;display:flex;flex-direction:column}
+  #inspect .t{font-size:12px;letter-spacing:1.5px;font-weight:700;margin-bottom:4px}
+  #inspect .kv{display:flex;justify-content:space-between;color:var(--txt-dim)}
+  #inspect .kv b{color:var(--txt);font-weight:600}
+  #inspect .rows{flex:1 1 auto;min-height:0;overflow:hidden}
+  .btns{display:flex;gap:6px;margin-top:7px;flex:none}
+  button{flex:1;font-family:inherit;font-size:9.5px;letter-spacing:1.3px;padding:7px 4px;cursor:pointer;
+    background:#0e1b2e;color:var(--txt);border:1px solid var(--line);border-radius:3px;transition:.12s}
+  button:hover:not(:disabled){border-color:var(--cyan);color:#fff;background:#13253d}
+  button:disabled{opacity:.35;cursor:not-allowed}
+  button.go{background:linear-gradient(180deg,#0d3a2a,#07241a);border-color:#1f7a55;color:var(--green)}
+  button.go:hover:not(:disabled){border-color:var(--green);box-shadow:0 0 16px rgba(109,255,158,.25)}
+  button.up{background:linear-gradient(180deg,#123049,#0a1b2b);border-color:#2a5f86;color:var(--cyan)}
+  button.up:hover:not(:disabled){border-color:var(--cyan);box-shadow:0 0 16px rgba(77,243,255,.25)}
+  button.sell{color:var(--red);border-color:#5a1f2a}
+  button.sell:hover:not(:disabled){border-color:var(--red);color:#fff;background:#2b1017}
+  #overlay{position:absolute;inset:0;display:flex;align-items:center;
+    justify-content:center;background:rgba(3,6,13,.88);backdrop-filter:blur(3px);z-index:40;
+    text-align:center;overflow-y:auto;padding:16px}
+  #overlay.hide{display:none}
+  #overlay .box{max-width:620px;padding:clamp(14px,3vw,30px) clamp(16px,4vw,36px)}
+  #overlay h1{font-size:clamp(22px,5.2vw,46px);letter-spacing:clamp(3px,1.2vw,11px);margin:0 0 6px;color:var(--cyan);
+    text-shadow:0 0 30px rgba(77,243,255,.7)}
+  #overlay h2{font-size:clamp(9px,1.4vw,12px);letter-spacing:clamp(2px,.6vw,5px);color:var(--txt-dim);margin:0 0 20px;font-weight:400}
+  #overlay p{font-size:clamp(9.5px,1.3vw,11.5px);line-height:1.8;color:var(--txt-dim);margin:0 0 22px}
+  #overlay p b{color:var(--txt)}
+  #overlay button{font-size:12px;letter-spacing:3px;padding:12px 28px;max-width:260px;margin:0 auto}
+  #diffPick{margin:0 0 20px}
+  #diffPick.hide{display:none}
+  .dpHdr{font-size:9px;letter-spacing:3px;color:var(--cyan);margin-bottom:8px}
+  .dpRow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  .dpRow button{font-size:10px;letter-spacing:2px;padding:9px 14px;max-width:none;margin:0;
+    background:var(--panel);border:1px solid var(--line);color:var(--txt-dim);cursor:pointer;
+    border-radius:3px;transition:all .15s}
+  .dpRow button:hover{color:var(--txt);border-color:var(--cyan)}
+  .dpRow button.on{background:#13253d;border-color:var(--cyan);color:var(--cyan);
+    box-shadow:0 0 14px rgba(77,243,255,.25)}
+  .dpBlurb{font-size:9.5px;letter-spacing:1px;color:var(--txt-dim);margin-top:9px;min-height:13px}
+  .tag{float:right;font-size:7px;letter-spacing:1px;padding:1px 3px;border-radius:2px;
+    border:1px solid currentColor}
+  .tag.air{color:#4dd2ff} .tag.gnd{color:#ff8f4d}
+  .modes{display:flex;gap:3px;margin-top:7px;flex:none}
+  .modes .mode{flex:1;font-size:7.5px;letter-spacing:.5px;padding:4px 0;background:#0a1626;
+    border:1px solid var(--line);color:var(--txt-dim);border-radius:2px;cursor:pointer}
+  .modes .mode:hover{color:#fff;border-color:var(--cyan)}
+  .modes .mode.on{background:#13253d;border-color:var(--cyan);color:var(--cyan)}
+  .opts button.off{opacity:.45;text-decoration:line-through}
+  @media (max-width:980px){
+    #stage{flex-direction:column}
+    #mid{flex:0 1 auto;width:100%}
+    #play{flex:0 1 auto;width:100%;aspect-ratio:16/9;min-height:140px}
+    #hud{width:auto;flex:1 1 auto;max-height:none;height:auto;min-height:0;
+      border-left:none;border-top:1px solid var(--line)}
+    .towers{grid-template-columns:repeat(4,1fr)}
+    .card .ds{display:none}
+    .supers{flex-direction:row}
+    .sup{flex:1}
+    .sup .ds{display:none}
+    .brand small{display:none}
+    #waveBtn{min-width:140px}
+    .foot{display:none}
+  }
+  @media (max-width:620px){
+    #inspect{height:auto;min-height:150px}
+    #preview{flex-basis:100%}
+  }
+  .toast{position:absolute;left:50%;top:40px;transform:translateX(-50%);z-index:15;pointer-events:none;
+    font-size:11px;letter-spacing:3px;color:var(--amber);text-shadow:0 0 14px rgba(255,194,77,.7);opacity:0;
+    transition:opacity .25s}
+  .toast.on{opacity:1}
+</style>
+<link rel="stylesheet" href="mobile.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body>
+<div id="rotate"><strong>NEXUS DEFENSE</strong><small>Rotate your device to landscape</small></div>
+<div id="fit"><div id="stage">
+
+  <div id="mid">
+    <!-- top strip: everything about the wave -->
+    <div id="topbar">
+      <div class="tb"><span class="lbl">WAVE</span><span class="val" id="sWave" style="color:var(--cyan)">0/30</span></div>
+      <div class="vr"></div>
+      <div class="tb" id="coreWrap"><span class="lbl">CORE</span>
+        <span class="val" id="sHp" style="color:var(--green);font-size:13px">100%</span>
+        <div class="bar"><i id="sHpBar" style="width:100%"></i></div>
+      </div>
+      <div class="vr"></div>
+      <div id="preview"></div>
+      <div id="waveGo">
+        <button class="go" id="waveBtn">CALL WAVE 1</button>
+      </div>
+    </div>
+
+    <div id="play">
+      <canvas id="cv" width="1280" height="720"></canvas>
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <!-- bottom strip: settings -->
+    <div id="botbar">
+      <div class="grp">
+        <button id="ffBtn" title="fast-forward [F]">&#9654; 1x</button>
+        <button id="pauseBtn" title="pause [P]">PAUSE</button>
+        <button id="muteBtn" title="mute [M]">AUDIO</button>
+<button id="full" aria-label="Toggle fullscreen">FULL</button>
+      </div>
+      <div class="vr"></div>
+      <div class="grp opts">
+        <button id="shakeBtn" title="screen shake strength">SHAKE 80%</button>
+        <button id="flashBtn" title="reduce flashing (photosensitivity)">FLASH</button>
+        <button id="motionBtn" title="reduce camera motion">MOTION</button>
+      </div>
+      <div class="foot">
+        ESC cancel &nbsp;·&nbsp; 1-4 towers &nbsp;·&nbsp; Q/W/E supers &nbsp;·&nbsp; U upgrade &nbsp;·&nbsp; SPACE call wave
+      </div>
+    </div>
+  </div>
+
+  <!-- sidebar: credits and actions only -->
+  <div id="hud">
+    <div class="brand">NEXUS DEFENSE<small>ORBITAL GRID // SECTOR 7</small></div>
+
+    <div class="stat"><span>CREDITS</span><b id="sMoney" style="color:var(--amber)">0</b></div>
+
+    <div class="hdr">TOWER CLASSES</div>
+    <div class="towers" id="towerList"></div>
+
+    <div class="hdr">SUPER WEAPONS</div>
+    <div class="supers" id="superList"></div>
+
+    <div class="hdr">SELECTION</div>
+    <div id="inspect"></div>
+<button id="back">BACK TO BUILD</button>
+  </div>
+
+  <div id="overlay"><div class="box">
+    <h1 id="ovTitle">NEXUS DEFENSE</h1>
+    <h2 id="ovSub">ORBITAL GRID // SECTOR 7</h2>
+    <p id="ovText">
+      Hostile swarms are inbound along the conduit. <b>Build towers</b> on the grid to stop them
+      before they reach the <b>Nexus Core</b>.<br><br>
+      <b>4 tower classes</b> — Vulcan, Missile, Cryo, Laser — each with 4 upgrade tiers and
+      5 targeting priorities.<br>
+      <b>3 super weapons</b> — Orbital Strike, Thunderstorm, Singularity. Use them when it gets ugly.<br>
+      <b>Watch for Flyers</b> &mdash; they follow the dashed air corridor, cutting the conduit's corners.
+      Vulcans cannot touch them; Missiles, Cryo and Lasers can.<br><br>
+      Click a tower card, then a tile. <b>Q / W / E</b> fire supers. <b>U</b> upgrades the selected
+      tower. <b>SPACE</b> calls the next wave early for a bonus that scales with the time you skip.
+      <b>F</b> fast-forwards.
+    </p>
+    <div id="diffPick">
+<div class="hint">Guard the core for 30 waves. Tap a tower, then a free tile.<br>Tap a built tower to upgrade. Use AIR+GND against flyers.</div>
+      <div class="dpHdr">THREAT LEVEL</div>
+      <div class="dpRow"></div>
+      <div class="dpBlurb"></div>
+    </div>
+    <button class="go" id="ovBtn">INITIALIZE</button>
+  </div></div>
+
+</div></div>
+<script src="game.js"></script>
+</body>
+</html>

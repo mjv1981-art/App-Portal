@@ -1,0 +1,1 @@
+Preserve combat balance and desktop controls. Serve the portal root over HTTP. Verify touch builds, upgrades, waves, orientation changes and fullscreen fallback at 568×320 and 844×390. Check portal media and live URLs after publishing.
