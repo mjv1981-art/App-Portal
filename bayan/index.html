@@ -179,7 +179,235 @@ main{height:719px;display:grid;grid-template-columns:345px 1fr 345px;gap:19px}
 @media(max-width:900px){#listen #verdictFilter{width:100%}}
 @media(max-width:735px){#listen #verdictFilter{width:45%}}
 @media(min-width:901px) and (max-height:900px){.room{padding-top:12px}.topline{margin-bottom:12px}.playerArea,.reviewArea{padding:14px 20px}.reviewArea{margin-top:10px}.timeline{height:46px;margin-top:10px}#levels{margin-top:12px}.transport{margin-top:9px}#takeName{margin-top:6px}#listenSeek::-webkit-slider-thumb{height:46px}}
-</style><style>#recording{font-size:13px;color:var(--mint);margin-right:14px}#recording[hidden]{display:none!important}</style></head>
+</style><style>#recording{font-size:13px;color:var(--mint);margin-right:14px}#recording[hidden]{display:none!important}</style><style>
+/* Touch layout uses the visible viewport, independently of the desktop stage. */
+#rotatePhone{display:none}
+html.mobile{--edge:clamp(6px,1vw,16px);--padL:max(var(--edge),env(safe-area-inset-left,0px));--padR:max(var(--edge),env(safe-area-inset-right,0px));--padT:env(safe-area-inset-top,0px);--padB:max(4px,env(safe-area-inset-bottom,0px));--viewH:100dvh;--tap:clamp(36px,min(5vw,11.5dvh),48px);--spacing:clamp(3px,.58vw,9px);--pro:clamp(23px,7.6dvh,36px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.mobile body{position:fixed;inset:0;overflow:hidden;margin:0}
+.mobile #app{position:fixed;inset:0 0 auto;transform:none!important;width:100%;height:var(--viewH,100%);display:grid;grid-template-rows:auto minmax(114px,1fr) auto;grid-template-columns:minmax(0,1fr);overflow:auto;overscroll-behavior:contain;padding:var(--padT) var(--padR) var(--padB) var(--padL);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.mobile #app button,.mobile #app input,.mobile #app select{min-width:0;font-size:clamp(12px,1.6vw,16px);border-radius:9px;border-width:1px;padding:0 .55em;gap:5px;min-height:var(--tap);touch-action:manipulation}
+.mobile #app button svg{width:clamp(18px,2.55vw,24px);height:auto;flex-shrink:0}
+.mobile #app button:active{filter:brightness(1.2)}
+.mobile #app header{position:sticky;top:0;z-index:2;background:#10202b;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:clamp(6px,1.6vw,26px);height:calc(var(--tap) + clamp(9px,3.4dvh,19px));padding:0}
+.mobile .brand{gap:9px;min-width:0}
+.mobile .brand>svg{width:clamp(28px,4vw,49px);flex-shrink:0}
+.mobile .currentSong{min-width:0;flex:auto}
+.mobile #app #libraryButton{display:flex;min-height:var(--tap);max-width:none;width:100%;padding:0;justify-content:flex-start;text-align:left;border-radius:3px;gap:6px;font:700 clamp(16px,2.2vw,27px)/1.14 Lora,Georgia,serif}
+.mobile #songName,.mobile #songName.longTitle{font:inherit;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:none;letter-spacing:-.3px}
+.mobile #songName.longTitle{font-size:min(.87em,calc(var(--tap) * .44));display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;line-height:1.08;overflow-wrap:anywhere}
+.mobile .brand .down{font-size:17px}
+.mobile .brand p{display:none}
+.mobile #app #versions{position:static;transform:none;gap:2px;padding:2px;border-radius:11px;max-width:none;line-height:1}
+.mobile #app #versions button{font-size:0;gap:0;min-height:calc(var(--tap) - 3px);height:calc(var(--tap) - 3px);width:var(--tap);padding:0;border:0;border-radius:8px}
+.mobile #versions b{font-size:clamp(14px,1.9vw,18px);background:none;width:auto;height:auto;line-height:1;min-width:16px}
+.mobile #app #versions button[aria-pressed=true]{width:calc(var(--tap) + 6.45em);font-size:clamp(12px,1.55vw,17px);gap:5px}
+.mobile #versions button[aria-pressed=true] b{font-size:.9em;min-width:1.55em;height:1.55em;background:#293b44}
+.mobile #app .tools,.mobile #app .set{gap:var(--spacing)}
+.mobile #app .tools button,.mobile #app #controls button:not(#loop,#play,#metro){width:var(--tap);padding:0}
+.mobile #app #transpose{padding:0 7px;width:auto;min-width:calc(var(--tap) + 8px);max-width:calc(var(--tap) + 32px);font-size:clamp(12px,1.55vw,17px);letter-spacing:0;overflow:hidden}
+.mobile #app #scale{font-size:0;gap:0}
+.mobile #app #full{background:#223b48;color:#acffeb;border-color:#568a92;width:calc(var(--tap) + 5px)}
+.mobile #app #full[aria-pressed=true]{border-color:#65ac9a;background:#20423f}
+.mobile #app #full svg{width:clamp(20px,2.7vw,27px)}
+.mobile main{display:grid;min-width:0;min-height:0;height:auto;grid-template-columns:minmax(0,20fr) minmax(0,60fr) minmax(0,20fr);grid-template-rows:minmax(0,1fr);gap:clamp(5px,.9vw,14px)}
+.mobile .hand,.mobile #paper{border-radius:clamp(10px,1.4vw,18px);min-height:0;min-width:0}
+.mobile .hand{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:0;grid-row:1}
+.mobile #left{grid-column:1}.mobile #right{grid-column:3}
+.mobile .hand .head,.mobile .hand .readout{display:contents}
+.mobile .hand .head span,.mobile .hand .head small{display:none}
+.mobile #app .head button{grid-column:1;grid-row:1;width:var(--tap);min-height:calc(var(--tap) - 2px);border-radius:0;padding:0;background:none;border:0}
+.mobile #app #left #flipL{grid-column:3;grid-row:1;min-height:calc(var(--tap) - 2px);width:calc(var(--tap) - 4px);color:#c8dbe8}
+.mobile #app #handL[aria-pressed=true]{color:#90e9d7}
+.mobile #app #handR[aria-pressed=true]{color:#ffab96}
+.mobile #app .muted .head button:first-child{color:#a0adba}
+.mobile #app .hand .readout strong{grid-row:1;grid-column:2;font-size:clamp(11px,1.65vw,20px);line-height:1.12;max-height:2.24em;overflow:hidden;text-align:center;overflow-wrap:anywhere;letter-spacing:-.2px}
+.mobile #app #right strong{grid-column:2/4;padding-right:9px}
+.mobile .hand .deck{grid-column:1/-1;grid-row:2;display:block;width:100%;height:100%;min-width:0;min-height:0}
+.mobile .readout span{grid-column:1/-1;grid-row:3;display:grid;align-items:center;font-size:clamp(10px,1.28vw,16px);line-height:1.06;min-height:0;height:clamp(23px,6.6dvh,39px);text-align:center}
+.mobile #paper{position:relative;grid-column:2;grid-row:1;container:paper / size}
+.mobile #app #status{flex-shrink:0;display:flex;height:clamp(33px,9.6dvh,50px);padding:0 1.2%;gap:4px;border-width:1px}
+.mobile #status label{min-width:0;display:flex}
+.mobile #app #jump,.mobile #app #fingers{min-height:calc(clamp(33px,9.6dvh,50px) - 5px);padding:0 6px;height:auto;min-width:0;border-radius:7px;font-size:clamp(11px,1.36vw,16px)}
+.mobile #app #jump{max-width:14em}
+.mobile #app #fingers:before{width:7px;height:7px}
+.mobile #beats,.mobile #beats.narrow{position:static;transform:none;gap:1px}
+.mobile #beats b,.mobile #beats.narrow b{width:clamp(17px,2.55vw,32px);height:clamp(17px,2.55vw,32px);font-size:clamp(10px,1.32vw,15px)}
+.mobile #beats b:nth-child(even){width:clamp(11px,1.7vw,21px)}
+.mobile #score{display:flex;flex-direction:column;flex:auto;min-height:0;height:auto}
+.mobile .row{display:flex;flex-direction:column;flex:1 1 0;min-height:0;padding:0 1%;border:0}
+.mobile .row:not(.live),.mobile .ending{display:none}
+.mobile .ribbon{height:clamp(17px,5.7dvh,29px);padding:0 1.4%;font-size:clamp(10px,1.38vw,16px);flex-shrink:0}
+.mobile .ribbon b{font-size:.96em;letter-spacing:.06em}
+.mobile .ribbon span{gap:6px}
+.mobile .ribbon i{width:5px;height:5px}
+.mobile .music{width:100%;height:0;min-height:0;flex:1;overflow:visible}
+.mobile .music text.finger{font-weight:700}
+.mobile #lesson{min-height:2.95em;flex:0 0 auto;gap:7px;padding:4px 2%;font-size:clamp(11px,1.45vw,16px);line-height:1.2}
+.mobile #lesson span{border-left:0;padding:0}
+.mobile #lesson b{display:none}
+@container paper (max-height:185px){.mobile #lesson{display:none}}
+@container paper (min-height:322px) and (max-aspect-ratio:5/2){
+ .mobile .row:not(.live){display:flex}
+ .mobile .row+.row{border-top:1px solid #d7d9d0}
+}
+@container paper (max-width:370px){
+ .mobile #app #jump{max-width:91px;padding:0 2px}
+ .mobile #app #fingers{padding:0 3px;font-size:10px;gap:3px}
+ .mobile #beats b{width:16px;height:16px}
+ .mobile #beats b:nth-child(even){width:9px}
+}
+@container paper (max-width:316px){
+ .mobile #beats b:nth-child(even){display:none}
+ .mobile #app #jump{max-width:83px}
+}
+.mobile footer{min-width:0;display:grid;grid-template-rows:var(--pro) auto;grid-template-columns:minmax(0,1fr)}
+.mobile #progress{height:100%;font-size:clamp(11px,1.38vw,16px);gap:12px}
+.mobile #progress>span{width:3em}
+.mobile #progress #track,.mobile #progress #seek{height:100%;margin:0;cursor:pointer}
+.mobile #line{height:4px}
+.mobile #line:after{opacity:.65}
+.mobile #loopstrip{height:3px;top:calc(50% + 5px)}
+.mobile #app #seek{min-height:0;left:-8px;width:calc(100% + 16px);padding:0;touch-action:pan-y}
+.mobile #seek::-webkit-slider-thumb{width:16px;height:16px;border-width:2px}
+.mobile #app #controls{min-width:0;overflow-x:auto;scrollbar-width:none;gap:7px;padding:0;flex-wrap:nowrap;justify-content:space-between}
+.mobile #controls .set{flex:none;margin:0}
+.mobile #left .readout span:empty::before{content:"Левая рука"}
+.mobile #right .readout span:empty::before{content:"Правая рука"}
+.mobile #app .deck text{font-weight:700}
+.mobile .music text.finger{font-size:19px}
+.mobile #controls .set>span{font-size:clamp(11px,1.34vw,16px);margin:0 3px 0 0}
+.mobile #app #play{width:calc(var(--tap) + 4.4em);font-size:clamp(13px,1.62vw,18px);padding:0}
+.mobile #app #tempo{width:calc(var(--tap) + 10px);font-size:clamp(16px,2vw,22px);padding:0}
+.mobile #app #controls #slower,.mobile #app #controls #faster{font-size:23px}
+.mobile #app #metro,.mobile #app #loop{font-size:clamp(12px,1.5vw,16px);min-width:var(--tap);padding:0 9px}
+.mobile #app #metro{font-size:0;gap:0;width:var(--tap);padding:0}
+.mobile #app #loop{min-width:calc(var(--tap) + 3.8em)}
+.mobile #toast{position:fixed;top:calc(var(--tap) + 12px + var(--padT));font-size:14px;text-align:center;max-width:92%;padding:10px 14px}
+@media(max-width:839px){
+ .mobile .brand>svg,.mobile #controls .set:nth-child(2)>span{display:none}
+}
+@media(max-width:724px){
+ .mobile #controls .set>span{display:none}
+ .mobile #app #play{width:calc(var(--tap) + 3.9em)}
+}
+@media(max-width:639px){
+ .mobile #app #versions button[aria-pressed=true]{font-size:0;gap:0;width:var(--tap)}
+ .mobile #versions button[aria-pressed=true] b{font-size:14px}
+}
+@media(max-width:639px){
+ .mobile #app #loop[aria-pressed=false]{font-size:0;padding:0;width:var(--tap);gap:0}
+ .mobile #app #loop[aria-pressed=true]{font-size:11px;padding:0 5px;min-width:var(--tap)}
+ .mobile #app #play{width:calc(var(--tap) + 12px);font-size:0;gap:0}
+}
+@media(max-width:570px){
+ .mobile #app{--spacing:3px}
+ .mobile #app #controls{gap:4px}
+ .mobile #app .tools button{width:32px}
+ .mobile #app header{gap:5px}
+ .mobile #app #versions button,.mobile #app #versions button[aria-pressed=true]{width:clamp(28px,6vw,36px)}
+ .mobile #app #transpose{padding:0 4px;min-width:var(--tap)}
+}
+@media(max-width:505px){.mobile #app #help{display:none}}
+@media(max-height:353px){.mobile .hand .readout span{display:none}}
+@media(max-height:277px){
+ .mobile #app{--tap:34px;--pro:21px}
+ .mobile #app header{height:41px}
+ .mobile #app #status{height:28px}
+ .mobile #app #jump,.mobile #app #fingers{min-height:25px}
+}
+@media(min-width:999px){
+ .mobile #app #metro{width:auto;padding:0 12px;font-size:14px;gap:6px}
+ .mobile #app #scale{width:auto;padding:0 10px;font-size:13px;gap:5px}
+}
+@media(min-width:1160px){
+ .mobile #app #versions button,.mobile #app #versions button[aria-pressed=true]{width:auto;padding:0 10px;font-size:14px;gap:6px}
+ .mobile #versions button b{font-size:13px}
+}
+
+
+.mobile #shade{position:fixed;inset:0 0 auto;height:var(--viewH,100%);padding:calc(var(--padT) + 5px) var(--padR) var(--padB) var(--padL);grid-template:minmax(0,1fr)/minmax(0,1fr);touch-action:pan-y}
+.mobile #app #modal{width:min(100%,730px);max-height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;font-size:clamp(14px,1.85vw,18px);padding:12px 18px;border-radius:14px;line-height:1.4;scrollbar-color:#678896 transparent}
+.mobile #app #modal:has(#repeat:not([hidden])){width:min(495px,100%)}
+.mobile #modal :is(#mixer,#library,#wordsPanel,#guide){width:100%;font-size:inherit}
+.mobile #app #modal h2{font:700 clamp(19px,2.8vw,25px)/1.1 Lora,Georgia,serif;margin:0 0 10px;padding-right:42px;display:flex;min-height:36px;align-items:center}
+.mobile #app #modal h3{font-size:16px}
+.mobile #app #modal #close{position:sticky;float:right;top:0;right:auto;margin:-2px -6px 0 5px;padding:0;color:#d6e9ec;background:#213b47;z-index:1;font:400 26px/1 Arial;border:1px solid #476574;width:39px;min-height:38px}
+.mobile #app #modal .set{flex-wrap:wrap;gap:7px}
+.mobile #app #modal button,.mobile #app #modal select,.mobile #app #modal #mixer .set button,.mobile #app #modal #mixer .keyboardPrefs button{min-height:38px;font-size:clamp(13px,1.7vw,16px);padding-inline:12px}
+.mobile #app #modal input[type=search]{font-size:16px;padding:5px 11px;min-height:38px}
+.mobile #modal .keyboardPrefs{gap:6px;padding-bottom:10px}
+.mobile #app #mixer .keyboardPrefs .set{grid-template-columns:1fr 1fr 1fr;gap:7px}
+.mobile #app #mixer #sliders label{grid-template-columns:8em minmax(0,1fr) 4em;gap:8px;padding:0;align-items:center}
+.mobile #app #mixer input[type=range]{padding:0;margin:0}
+.mobile #modal .credits{font-size:13px}
+.mobile #modal p{margin:12px 0}
+.mobile #modal #reviewLink{margin:0 6px 0 0}
+.mobile #library .searchBox{gap:10px}
+.mobile #library #found{font-size:14px}
+.mobile #app #songFilters{justify-content:start;margin:6px 0;flex-wrap:nowrap;overflow:auto;scrollbar-width:none}
+.mobile #app #modal #songFilters button{flex:none;padding-inline:12px;min-height:33px}
+.mobile #app #modal:has(#library:not([hidden])){height:min(100%,700px);padding:10px 13px;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.mobile #app #modal:has(#library:not([hidden])) #close{grid-area:1/1;place-self:start end}
+.mobile #app #modal #library{grid-area:1/1}
+.mobile #app #modal #mixer h2,.mobile #app #modal #guide h2{position:sticky;top:-12px;background:#162935;box-shadow:0 -12px #162935,0 6px #162935;min-height:46px}
+.mobile #app #library{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(68px,1fr);height:100%}
+.mobile #app #library h2{grid-area:1/1;padding:0;margin-bottom:6px}
+.mobile #app #library #reviewLink{grid-area:1/2;align-self:start;margin-right:42px;min-height:35px}
+.mobile #app #library .searchBox,.mobile #library #songFilters,.mobile #library #songList{grid-column:1/-1}
+.mobile #library #songList{min-height:0;height:auto;overscroll-behavior:contain;touch-action:pan-y}
+.mobile #app #songList button{min-height:56px;gap:10px;padding:3px 9px}
+.mobile #app #songList button div{padding:5px 0;gap:2px}
+.mobile #app #songList button strong{font-size:clamp(14px,1.8vw,18px)}
+.mobile #app #songList :is(small,span){font-size:clamp(12px,1.5vw,15px)}
+.mobile #library .credits{display:none}
+.mobile #app #textBody{font-size:16px;max-height:none;padding:10px}
+.mobile #listen{height:var(--viewH,100%);padding:var(--padT) var(--padR) var(--padB) var(--padL);overscroll-behavior-y:contain}
+.mobile #listen .room{width:min(1140px,98%);padding:10px 0 18px}
+.mobile #listen .topline{margin-bottom:10px;flex-wrap:wrap}
+.mobile #listen .topline h1,.mobile #listen #takeName{font-size:clamp(21px,2.65vw,29px)}
+.mobile #listen .topline #stats{font-size:12px;margin-top:2px}
+.mobile #listen .stack{height:clamp(210px,calc(var(--viewH) - 87px),690px);top:4px}
+.mobile #listen .playerArea,.mobile #listen .reviewArea{padding:10px 14px}
+.mobile #listen #takeName{margin-top:5px}
+.mobile #listen #levels,.mobile #listen .transport{margin-top:7px}
+.mobile #listen .timeline{height:40px;margin-top:8px}
+.mobile #listen #listenSeek::-webkit-slider-thumb{height:40px}
+.mobile #listen #listenSeek{touch-action:pan-y}
+.mobile #listen .filters{padding:9px}
+.mobile #listen #lookupSong,.mobile #listen #remarks{font-size:16px}
+.mobile.keyboardOpen #app #library{grid-template-rows:auto minmax(50px,1fr)}
+.mobile.keyboardOpen #app #library :is(#songFilters,#reviewLink,h2){display:none}
+.mobile.keyboardOpen #app #library .searchBox{padding-right:42px}
+@media(max-height:250px){
+ .mobile #app #library{grid-template-rows:auto auto minmax(56px,1fr)}
+ .mobile #app #library #songFilters{display:none}
+}
+@media(max-height:188px){
+ .mobile #app #library{grid-template-rows:auto minmax(50px,1fr)}
+ .mobile #app #library #reviewLink,.mobile #app #library h2{display:none}
+ .mobile #app #library .searchBox{padding-right:42px}
+}
+@media(orientation:landscape) and (min-width:600px){
+ .mobile #listen .studioLayout{display:grid;grid-template-columns:minmax(196px,32%) minmax(0,1fr);gap:10px}
+ .mobile #listen .stack{position:sticky;order:0}
+ .mobile #listen .filters{flex-wrap:wrap;gap:6px}
+ .mobile #listen #verdictFilter{width:100%}
+ .mobile #listen #takes{padding:2px 5px}
+ .mobile #listen #takes button{padding:8px;gap:2px}
+ .mobile #listen #takes strong{font-size:14px}
+ .mobile #listen #takes i{display:none}
+}
+@media(orientation:portrait){
+ .mobile #app:not([hidden]){display:none}
+ .mobile #app:not([hidden])+#rotatePhone{position:fixed;inset:0;display:grid;overflow:auto;place-items:center;padding:calc(18px + var(--padT)) 22px calc(18px + var(--padB));background:radial-gradient(ellipse at 50% 22%,#1e3c47 0%,#10202b 58%,#0b1820 100%);text-align:center}
+ #rotatePhone section{max-width:370px}
+ #rotatePhone svg{display:block;width:min(50vw,211px);margin:0 auto 30px}
+ #rotatePhone h1{font:700 clamp(26px,7.3vw,36px)/1.13 Lora,Georgia,serif;letter-spacing:-.5px}
+ #rotatePhone p{font-size:16px;color:#bcd0d9;line-height:1.52;margin:15px auto 34px;max-width:310px}
+ #rotatePhone a{display:inline-flex;align-items:center;gap:9px;color:#9ce8d5;border:1px solid #3f716b;border-radius:14px;background:#193735;padding:12px 18px;font-weight:700;font-size:15px;text-decoration:none}
+}
+
+</style><script>const pocket=matchMedia('(any-pointer: coarse), (max-width: 1024px) and (orientation:landscape), (max-height: 560px) and (orientation:landscape), (max-width:650px)'),upright=matchMedia('(orientation:portrait)');document.documentElement.classList.toggle('mobile',pocket.matches)</script></head>
 <body><div id="app">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="glyphs"></defs></svg>
 <header>
@@ -232,6 +460,23 @@ main{height:719px;display:grid;grid-template-columns:345px 1fr 345px;gap:19px}
 <section id="repeat" hidden><h2>Повтор фрагмента</h2><div class="set">С <select aria-label="Первый такт" id="from"></select> по <select aria-label="Последний такт" id="to"></select></div><p>Последний выбранный такт прозвучит целиком.</p><div class="set"><button id="go">Повторять</button><button id="off">Убрать повтор</button></div></section>
 </div></div>
 <div id="toast" role="status" hidden></div></div>
+<div id="rotatePhone"><section>
+<svg viewBox="0 0 210 158" fill="none" aria-hidden="true">
+ <g stroke="#ffca82" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M53 53A59 59 0 0 1 155 40M137 34L156 42L161 22"/></g>
+ <rect x="16" y="61" width="178" height="90" rx="16" stroke="#a1e8d6" stroke-width="4" fill="#0d1e27"/>
+ <rect x="25" y="70" width="160" height="72" rx="10" fill="#233e4c"/>
+ <rect x="66" y="77" width="78" height="58" rx="4" fill="#efeadd"/>
+ <path d="M72 95H138M72 100H138M72 105H138M72 110H138M72 115H138" stroke="#879da6" stroke-width="1.4"/>
+ <path d="M97 111V92L121 87V106M97 96L121 91" stroke="#243f4b" stroke-width="3"/>
+ <g fill="#243f4b"><ellipse cx="93" cy="112" rx="5.3" ry="4"/><ellipse cx="117" cy="107" rx="5.3" ry="4"/></g>
+ <g stroke-linecap="round" stroke-width="7" stroke-dasharray=".1 13" stroke="#8ba4b3"><path d="M36 91V134M47 85V128M58 80V123M153 87V131M164 81V124M175 87V131"/></g>
+ <circle cx="47" cy="111" r="4.8" fill="#88e8d2"/><circle cx="164" cy="94" r="4.8" fill="#ff9983"/>
+</svg>
+<h1>Поверните устройство</h1>
+<p>В горизонтальном положении вы увидите ноты и обе клавиатуры баяна. Если экран не поворачивается, включите автоповорот.</p>
+<a href="#listen"><span aria-hidden="true">▶</span> Послушать песни</a>
+</section></div>
+
 <div id="listen" hidden>
 <div class="room">
 <div class="topline"><div><h1>Прослушивание</h1><p id="stats"></p></div>
@@ -378,7 +623,7 @@ function selectSong(s){
 function attachLibrary(){
  $('#words').onclick=e=>{e.preventDefault();openText(song)}
  $('#backToLibrary').onclick=()=>{$('#libraryButton').click()}
- $('#libraryButton').onclick=()=>{$('#toast').hidden=true;$('#findSong').value='';libraryMode='all';modal('library');$('#songFilters button').click();$('#findSong').focus()}
+ $('#libraryButton').onclick=()=>{$('#toast').hidden=true;$('#findSong').value='';libraryMode='all';modal('library');$('#songFilters button').click();if(!isTouchLayout())$('#findSong').focus()}
  $('#findSong').oninput=showLibrary
  $$('#songFilters button').forEach(b=>b.onclick=()=>{
   libraryMode=b.dataset.mode
@@ -1046,40 +1291,41 @@ function bounds(){
  return {N,start,lo,hi}
 }
 function boards(){
- const boundsNow=bounds()
+ const boundsNow=bounds(),spread=lastSpread=deckSpread(),compact=isTouchLayout()
  keyInfo={}
  for(let side of [0,1]){
-  const focus=!state.all,X=x=>state.mirror[side]?345-x:x
+  const focus=!state.all,X=x=>spread*(state.mirror[side]?345-x:x)
+  $(side?'#rhs':'#lhs').setAttribute('viewBox','0 0 '+345*spread+' 562')
   const text=(x,y,s,z=15)=>'<text text-anchor="middle" font-size="'+z+'" x="'+X(x)+'" y="'+y+'" fill="#a6bbc9">'+s+'</text>'
   let p='',buttons=''
   const mx=X(14)
   p+='<path d="M'+mx+' 40v186m0 106v210" stroke="#445c6b" stroke-width="3"/><text transform="translate('+(mx+5)+' 278) rotate(-90)" text-anchor="middle" font-size="14" fill="#99b3c3" letter-spacing="4">МЕХ</text>'
   if(!side){
    const columns=prefs.showU?6:5,mid=(columns-1)/2
-   const focusN=boundsNow.N,start=focus?(kat()&&!toC?6:boundsNow.start):0,N=focus?focusN:20,dx=(focus?255:240)/(columns-1),dy=focus?Math.min(48,423/N):23.3,r=focus?Math.min(dy*.45,prefs.showU?20.5:21.6):10.5,slope=focus?17:10
+   const focusN=boundsNow.N,start=focus?(kat()&&!toC?6:boundsNow.start):0,N=focus?focusN:20,dx=(focus?255:240)/(columns-1),dy=focus?compact?Math.min(51,445/N):Math.min(48,423/N):23.3,r=focus?compact?Math.min(dy*.46,23):Math.min(dy*.45,prefs.showU?20.5:21.6):10.5,slope=focus?(compact?14:17):10
    const xy=(i,j)=>[181+(j-mid)*dx,298+(i-start-(N-1)/2)*dy-(j-mid)*slope]
-   for(let j=0;j<columns;j++)p+=text(xy(start,j)[0],26,[prefs.letters?'Всп.':'В','Бас','Б','М','7','У'][j],16)
+   for(let j=0;j<columns;j++)p+=text(xy(start,j)[0],26,[prefs.letters?'Всп.':'В','Бас','Б','М','7','У' ][j],compact?23:16)
    for(let i=start;i<start+N;i++){
      let [x,y]=xy(i,0),[u,v]=xy(i,columns-1)
      p+='<path d="M'+X(x)+' '+y+'L'+X(u)+' '+v+'" stroke="'+(i===11?'#7d909a':'#3d515d')+'" stroke-width="2"/>'
      for(let j=0;j<columns;j++){
       let [x,y]=xy(i,j),key='l'+i+'_'+j
-      buttons+=face(side,key,X(x),y,r,leftLabel(i,j),false,j===0?'aux':j===1?'bass':'chord',i===11&&j===1,played.has(key),r*.88)
+      buttons+=face(side,key,X(x),y,r,leftLabel(i,j),false,j===0?'aux':j===1?'bass':'chord',i===11&&j===1,played.has(key),r*(compact?1.05:.88))
      }
    }
   }else{
    const lo=focus?boundsNow.lo:40,hi=focus?boundsNow.hi:103,dy=focus?Math.min(65,1370/(hi-lo)):23.4,r=focus?Math.min(28.5,dy*.44):10.7,rx=j=>181+(j-1)*(focus?87:68)
-   for(let j=0;j<3;j++)p+=text(rx(j),26,['I','II','III'][j],17)
+   for(let j=0;j<3;j++)p+=text(rx(j),26,['I','II','III'][j],compact?23:17)
    for(let m=lo;m<=hi;m++){
      let j=m%3,key='r'+m,x=X(rx(j)),y=293+(Math.floor((m-lo)/3)+(j===1?0:.5)-(hi-lo)/6)*dy
      if(m%12===0)p+=text(focus?44:61,y+5,({48:'м.',60:'1',72:'2',84:'3',96:'4'})[m],16)
-     buttons+=face(side,key,x,y,r,name(m),[1,3,6,8,10].includes(m%12),'right',m===60,played.has(key),r*.92)
+     buttons+=face(side,key,x,y,r,name(m),[1,3,6,8,10].includes(m%12),'right',m===60,played.has(key),r*(compact?1.05:.92))
    }
   }
   $(side?'#rhs':'#lhs').innerHTML=p+buttons+'<g class="lit"></g>'
  }
  $$('.key').forEach(el=>{let k=el.dataset.key;if(played.has(k)){el.classList.add('playable');el.onclick=()=>previewKey(k)}})
- $('#scale').innerHTML=ico(state.all?'zoom':'all')+(state.all?'Крупно':'Все кнопки')
+ $('#scale').setAttribute('aria-label',state.all?'Крупные кнопки':'Все кнопки');$('#scale').innerHTML=ico(state.all?'zoom':'all')+(state.all?'Крупно':'Все кнопки')
 }
 function showHands(active){
  for(let s of [0,1]){
@@ -1596,7 +1842,7 @@ function queueAudio(token){
 
 function playUI(){
  if(listening){listenPlayUI();return}
- $('#play').innerHTML=state.run?ico('pause')+'Пауза':ico('play')+'Играть'
+ $('#play').setAttribute('aria-label',state.run?'Пауза':'Играть');$('#play').innerHTML=state.run?ico('pause')+'Пауза':ico('play')+'Играть'
 }
 function pos(){
  let t=straight(pulse(fromTick)+(ctx.currentTime-origin)/seconds())
@@ -1685,7 +1931,7 @@ function version(v){
 }
 function loopUI(){
  const on=state.loop
- press('#loop',!!on)
+ press('#loop',!!on);$('#loop').setAttribute('aria-label',on?'Повтор '+on.join('–'):'Повтор фрагмента')
  $('#loop').innerHTML=ico('repeat')+(on?on.join('–'):'Повтор')
  $('#loopstrip').hidden=!on
  if(on){$('#loopstrip').style.left=atStart()*100/endTime()+'%';$('#loopstrip').style.width=(atEnd()-atStart())*100/endTime()+'%'}
@@ -1695,7 +1941,7 @@ function modal(id){
  if(!id){$('#shade').hidden=true;focusBefore?.focus({preventScroll:true});return}
  focusBefore=document.activeElement
  $$('#modal section').forEach(el=>el.hidden=el.id!==id)
- $('#shade').hidden=false;$('#close').focus()
+ $('#shade').hidden=false;$('#modal').scrollTop=0;$('#close').focus({preventScroll:true})
  if(id==='repeat'){
   $('#from').value=state.loop?.[0]??bar()+1
   $('#to').value=state.loop?.[1]??bar()+1
@@ -1713,10 +1959,77 @@ function updateMix(){
 function tempo(n){
  change(()=>{$('#tempo').value=state.bpm=userTempo=clip(Math.round(n||state.bpm),35,150)})
 }
-function resize(){
- let portrait=matchMedia('(orientation:portrait)').matches,w=portrait?1000:1800,h=portrait?1710:1000
- $('#app').style.transform='scale('+Math.min(innerWidth/w,innerHeight/h)+') translate(-50%,-50%)'
+// Size the touch interface before the first paint. Re-measure when browser
+// chrome, the on-screen keyboard, fullscreen or orientation changes.
+const isTouchLayout=()=>pocket.matches
+function deckSpread(){
+ const deck=$('#lhs')
+ if(!isTouchLayout()||!deck.clientHeight)return 1
+ return clip(deck.clientWidth*562/(deck.clientHeight*345),1,1.45)
 }
+let lastSpread=1
+let wasUpright=false
+function resize(){
+ const root=document.documentElement, small=isTouchLayout(), turn=small&&upright.matches
+ root.classList.toggle('mobile',small)
+ if(small){
+  const vv=window.visualViewport
+  if(!vv||Math.abs(vv.scale-1)<.015){
+   const height=Math.round(vv?.height||root.clientHeight)
+   root.style.setProperty('--viewH',height+'px')
+   root.classList.toggle('keyboardOpen',height<240&&height+60<root.clientHeight)
+  }
+  $('#app').style.removeProperty('transform')
+  if(turn&&!wasUpright&&!listening){
+   if(state.run)pause()
+   if(!$('#shade').hidden)modal()
+   if(document.activeElement?.matches('input,select'))document.activeElement.blur()
+  }
+ }else{
+  const w=upright.matches?1000:1800,h=upright.matches?1710:1000
+  $('#app').style.transform='scale('+Math.min(innerWidth/w,innerHeight/h)+') translate(-50%,-50%)'
+ }
+ wasUpright=turn
+}
+function attachDisplay(){
+ const root=document.documentElement,full=$('#full')
+ function paintFull(){
+  const on=!!(document.fullscreenElement||document.webkitFullscreenElement)
+  full.title=on?'Выйти из полноэкранного режима':'На весь экран'
+  full.setAttribute('aria-label',full.title)
+  full.setAttribute('aria-pressed',on)
+  full.innerHTML=on?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9H9V3M15 3V9H21M21 15H15V21M9 21V15H3"/></svg>':ico('full')
+  requestAnimationFrame(resize)
+ }
+ full.onclick=async()=>{
+  try{
+   if(document.fullscreenElement||document.webkitFullscreenElement)
+    await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+   else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
+  }catch{tip('Полноэкранный режим недоступен в этом браузере')}
+  paintFull()
+ }
+ document.addEventListener('fullscreenchange',paintFull)
+ document.addEventListener('webkitfullscreenchange',paintFull)
+ window.visualViewport?.addEventListener('resize',resize)
+ upright.addEventListener('change',resize)
+ pocket.addEventListener('change',resize)
+ // Increase the distance between columns on short screens. Use the same
+ // coordinates for the keys, highlights and hit areas.
+ const boardObserver=new ResizeObserver(()=>{
+  if(listening||upright.matches||!events.length||Math.abs(lastSpread-deckSpread())<.005)return
+  boards();draw(true)
+ })
+ boardObserver.observe($('#lhs'))
+ paintFull()
+ for(const button of $$('#versions button')){
+  button.title=button.textContent.trim()
+  button.setAttribute('aria-label',button.title)
+ }
+ $('#metro').setAttribute('aria-label','Метроном')
+ $('#tempo').inputMode='numeric'
+}
+
 function attach(){
  $('#letters').onclick=()=>setDisplay('letters',true)
  $('#solfege').onclick=()=>setDisplay('letters',false)
@@ -1739,7 +2052,7 @@ function attach(){
  $('#outside').onclick=()=>mirror(0,false)
  mirrorUI()
  $('#scale').onclick=()=>{state.all=!state.all;boards();draw(true)}
- $('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{tip('Полноэкранный режим недоступен')}}
+ attachDisplay()
  $('#help').onclick=()=>modal('guide');$('#sound').onclick=()=>modal('mixer')
  $('#close').onclick=()=>modal();$('#shade').onclick=e=>{if(e.target===$('#shade'))modal()}
  $('#fingers').onclick=()=>{state.fingers=!state.fingers;press('#fingers',state.fingers);draw(true)}
@@ -1774,7 +2087,7 @@ function attach(){
  }
  $('#seek').onchange=e=>{let t=+e.target.value;drag=false;seek(t,true,resume)}
  document.addEventListener('keydown',e=>{
-  if(listening)return
+  if(listening||isTouchLayout()&&upright.matches)return
   if(e.key==='Escape'){modal();return}
   if(!$('#shade').hidden||e.altKey||e.ctrlKey||e.metaKey)return
   if(e.target.matches('select,input')){if(e.key==='Enter')e.target.blur();return}
