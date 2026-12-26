@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Underwater Wars</title>
+  <rect width="32" height="32" rx="7" fill="#082839"/>
+  <path d="M0 23Q4 20 9 23T19 23T29 23L32 22V25A7 7 0 0 1 25 32H7A7 7 0 0 1 0 25Z" fill="#096184"/>
+  <path d="M3 11L10 16V18L3 23ZM11 14V10H20V14Z" fill="#ef9b42"/>
+  <path d="M15 10V6H19" fill="none" stroke="#ffc55d" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="7" y="12" width="22" height="10" rx="5" fill="#ffcd65"/>
+  <path d="M8 20H28Q26 23 22 23H14Q10 23 8 20Z" fill="#ef9b42"/>
+  <circle cx="22" cy="17" r="3" fill="#082839"/>
+  <circle cx="14" cy="17" r="2" fill="#082839"/>
+  <circle cx="25" cy="8" r="2" fill="#62e3ee"/>
+  <circle cx="22" cy="4" r="1" fill="#62e3ee"/>
+</svg>

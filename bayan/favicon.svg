@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <title>Bayan Trainer</title>
+  <rect width="96" height="96" rx="22" fill="#10232e"/>
+  <g transform="translate(6 10) rotate(-9 42 38)" fill="#f5cd91">
+    <rect x="3" y="15" width="18" height="49" rx="5"/>
+    <rect x="61" y="15" width="20" height="49" rx="5"/>
+    <path d="M21 19L28 12L34 18L41 10L48 18L54 12L61 19V58L54 65L48 59L41 67L34 59L28 65L21 58Z" fill="#264450"/>
+    <path d="M28 13V64M41 10V67M54 13V64" stroke="#91ebd6" stroke-width="7" stroke-linecap="round"/>
+    <path d="M12 26v.1m0 13v.1m0 13v.1M71 26v.1m0 13v.1m0 13v.1" stroke="#10232e" stroke-width="7" stroke-linecap="round"/>
+  </g>
+</svg>
